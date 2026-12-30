@@ -99,9 +99,9 @@ body:has(.plain) {
 /* Front page */
 .plain-home {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 270px;
-  gap: 56px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 64px 56px;
+  align-items: center;
 }
 
 .plain-bio p,
@@ -126,10 +126,87 @@ body:has(.plain) {
   padding-block: 6px;
 }
 
-.plain-photo {
+.plain-portrait {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 368 / 482;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The newest posts on the front page, each with a piece of its picture */
+.plain-cards {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 32px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-cards a,
+.plain-cards a:hover {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.plain-card-picture {
+  overflow: hidden;
+  aspect-ratio: 2;
+  border: 1px solid var(--plain-rule);
+  transition: border-color var(--plain-move);
+}
+
+.plain-cards a:hover .plain-card-picture {
+  border-color: #b5b5b5;
+}
+
+.plain-card-picture .plain-moving,
+.plain-card-picture svg,
+.plain-card-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.plain-card-picture img {
+  object-fit: cover;
+  transition:
+    opacity var(--move) var(--glide),
+    scale 700ms var(--glide);
+}
+
+.plain-card-picture img[data-waiting] {
+  opacity: 0;
+}
+
+.plain-cards a:hover img {
+  scale: 1.03;
+}
+
+.plain-cards .plain-title {
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 0.18em;
+  transition: text-decoration-color var(--plain-move);
+}
+
+.plain-cards a:hover .plain-title {
+  text-decoration-color: #9a9a9a;
+}
+
+.plain-cards h2 {
+  margin-top: 14px;
+  font: 500 19px/1.35 var(--plain-serif);
+  text-wrap: balance;
+}
+
+.plain-cards time {
+  display: block;
+  margin-top: 4px;
+  color: var(--plain-soft);
+  font-size: 14px;
 }
 
 .plain-lead {
@@ -1121,9 +1198,9 @@ body:has(.plain) {
     gap: 26px;
   }
 
-  .plain-photo {
+  .plain-portrait {
     order: -1;
-    width: 190px;
+    width: 230px;
   }
 
   .plain-posts li {

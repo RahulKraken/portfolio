@@ -1,58 +1,13 @@
 "use client";
 
 import { along, between, clamp, ease, n, type Caption } from "./draw";
+import { Box } from "./Box";
 import { Moving } from "./Moving";
 
 /* Three colours, the same thing each time: orange is the program, blue is the count it keeps, red
    is what the kernel refuses. Everything else is ink and grey. */
 
 type Point = [number, number];
-
-/** A word in a thin box, the way every drawing here shows a thing. */
-function Box({
-  x,
-  y,
-  w,
-  h = 34,
-  tone,
-  on = 0,
-  mono,
-  children,
-}: {
-  x: number;
-  y: number;
-  w: number;
-  h?: number;
-  /** orange, blue, or red. Without one the box is grey. */
-  tone?: string;
-  /** How strongly it is filled, 0 to 1. */
-  on?: number;
-  mono?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <g className={tone}>
-      <rect className="box" x={n(x)} y={n(y)} width={n(w)} height={h} rx={3} />
-      <rect
-        className="fill"
-        x={n(x)}
-        y={n(y)}
-        width={n(w)}
-        height={h}
-        rx={3}
-        style={{ fillOpacity: n(on) }}
-      />
-      <text
-        className={mono ? "code" : "word"}
-        x={n(x + w / 2)}
-        y={n(y + h / 2 + (mono ? 5 : 6))}
-        textAnchor="middle"
-      >
-        {children}
-      </text>
-    </g>
-  );
-}
 
 /** The memory of a machine, eight bytes to a square, and the few squares a program may touch. */
 export function KernelMemory() {
@@ -88,6 +43,7 @@ export function KernelMemory() {
       label="A grid of kernel memory. A program moves between a patch of its own and a short table. When it reaches for any other square, that square turns red and the program is sent back"
       size={[760, 300]}
       narrow={[340, 420]}
+      piece={[80, 0, 600, 300]}
       from={step * 6.75}
       draw={(t, narrow) => {
         const { cols, rows, own, table, stops } = layout(narrow);

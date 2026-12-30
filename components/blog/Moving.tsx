@@ -1,6 +1,15 @@
 "use client";
 
-import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { InCard } from "./Card";
 import { painter } from "./paint";
 
 const QUIET = "(prefers-reduced-motion: reduce)";
@@ -30,11 +39,14 @@ function useMedia(query: string) {
  *
  * With a `narrow` size, `draw` is also asked for a layout for phones. The server sends both and the
  * stylesheet shows one, so nothing jumps while the page wakes up.
+ *
+ * In a card on the front page only the `piece` of it shows: x, y, width and height in the drawing.
  */
 export function Moving({
   label,
   size,
   narrow,
+  piece = [0, 0, ...size],
   from = 0,
   draw,
   children,
@@ -42,6 +54,7 @@ export function Moving({
   label: string;
   size: [width: number, height: number];
   narrow?: [width: number, height: number];
+  piece?: [x: number, y: number, width: number, height: number];
   from?: number;
   draw: (seconds: number, narrow: boolean) => React.ReactNode;
   children?: React.ReactNode;
@@ -50,7 +63,9 @@ export function Moving({
   const [choice, setChoice] = useState<boolean>();
   const quiet = useMedia(QUIET);
   const small = useMedia(NARROW);
-  const playing = choice ?? !quiet;
+  const awake = useContext(InCard);
+  const card = awake !== undefined;
+  const playing = card ? awake && !quiet : (choice ?? !quiet);
 
   /** How far the drawing has got, and how fast its time runs, from 0 to 1. */
   const seconds = useRef(from);
@@ -111,12 +126,19 @@ export function Moving({
     </button>
   );
   const still = { label, from, draw };
+  const whole = (all: [number, number]) => `0 0 ${all[0]} ${all[1]}`;
+  if (card)
+    return (
+      <span ref={figure} className="plain-moving">
+        <Still {...still} view={piece.join(" ")} />
+      </span>
+    );
 
   return (
     <figure ref={figure} className="plain-moving">
-      {!narrow && <Still {...still} size={size} />}
-      {narrow && small !== true && <Still {...still} size={size} className="wide" />}
-      {narrow && small !== false && <Still {...still} size={narrow} className="narrow" />}
+      {!narrow && <Still {...still} view={whole(size)} />}
+      {narrow && small !== true && <Still {...still} view={whole(size)} className="wide" />}
+      {narrow && small !== false && <Still {...still} view={whole(narrow)} className="narrow" />}
       {children ? (
         <figcaption>
           {children} {button}
@@ -132,24 +154,19 @@ export function Moving({
 const Still = memo(
   function Still({
     label,
-    size,
+    view,
     className,
     from,
     draw,
   }: {
     label: string;
-    size: [width: number, height: number];
+    view: string;
     className?: string;
     from: number;
     draw: (seconds: number, narrow: boolean) => React.ReactNode;
   }) {
     return (
-      <svg
-        className={className}
-        viewBox={`0 0 ${size[0]} ${size[1]}`}
-        role="img"
-        aria-label={label}
-      >
+      <svg className={className} viewBox={view} role="img" aria-label={label}>
         {draw(from, className === "narrow")}
       </svg>
     );

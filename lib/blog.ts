@@ -96,6 +96,9 @@ export function neighbours(slug: string): { older?: Post; newer?: Post } {
   return at < 0 ? {} : { older: posts[at + 1], newer: posts[at - 1] };
 }
 
+/** The photo a post opens with: the one under its title, or else the first in its text. */
+export const cover = (post: Post) => post.image ?? /!\[[^\]]*\]\((\S+?)[\s)]/.exec(post.body)?.[1];
+
 export function formatDate(date: string) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
     day: "numeric",

@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12-30 — The portrait is rings, and the front page shows the newest posts
+
+**Decision:** the portrait is drawn in the browser as rings that spread from the ear, thicker where the face is darker (`components/plain/Portrait.tsx`, `public/portrait.png`). They spread once, bend a little near the pointer, and a press sends a wave. `public/portrait.svg` is the same drawing for readers without scripts. Under the text stand the three newest posts that have a picture, each with a piece of it.
+
+**Options considered:** the dots from before; tracing the old ripple drawing as it is; a photo.
+
+**Chosen and why:** Rahul found the dots blurry and not artistic, and asked for more on the page. The only picture of him here is the ripple drawing in `app/opengraph-image.jpg`. Its line thickness holds the light and dark of his face, so the new drawing is made from that. A sharp photo would give more detail and can replace `portrait.png` in the same form.
+
 ## 2026-12-30 — One way of moving
 
 **Decision:** every page change, fold, picture and drawing moves with the curve and three lengths in `app/motion.css`. A `template.tsx` per level wraps pages in `PageFade`; `PageMotion` gives the browser’s Back and Forward the same movement and returns to the line you left. Drawings are painted straight into their svg by `components/blog/paint.ts`, not by React: sixty React updates a second cut page transitions short. Each drawing has to ease in and out of its loop, with nothing visible that jumps between two frames.

@@ -17,12 +17,8 @@ import * as musicFigures from "@/components/blog/MusicFigures";
 import { Photo } from "@/components/blog/Photo";
 import { FoldedNote, SideNote } from "@/components/blog/SideNote";
 import type { Post } from "./blog";
+import { pictures } from "./pictures";
 import { postLayout, type Heading } from "./post-layout";
-
-/** Drawings that can stand under a title. A post names one with `picture:`. */
-const pictures: Record<string, React.ComponentType> = {
-  KernelMemory: kernelFigures.KernelMemory,
-};
 
 /** Turns a post's text into page content. Formulas become MathML, so they need no extra styles or fonts. */
 export async function renderPost({ body, format, picture, slug }: Post) {

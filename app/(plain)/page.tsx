@@ -1,6 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
+import { NewestPosts } from "@/components/blog/NewestPosts";
+import { Portrait } from "@/components/plain/Portrait";
 import { socials } from "@/lib/site";
 
 export default function HomePage() {
@@ -35,16 +36,8 @@ export default function HomePage() {
           </Link>
         </p>
       </div>
-      {/* his face as newsprint dots, redrawn from the ripple portrait in app/opengraph-image.jpg */}
-      <Image
-        className="plain-photo"
-        src="/portrait.svg"
-        alt="Portrait of Rahul drawn in black dots"
-        width={457}
-        height={601}
-        loading="eager"
-        unoptimized
-      />
+      <Portrait alt="Portrait of Rahul drawn in rings that spread from his ear" />
+      <NewestPosts />
     </div>
   );
 }
