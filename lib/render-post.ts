@@ -17,6 +17,7 @@ import * as kernelFigures from "@/components/blog/KernelFigures";
 import * as mapReduceFigures from "@/components/blog/MapReduceFigures";
 import * as modelFigures from "@/components/blog/ModelFigures";
 import * as musicFigures from "@/components/blog/MusicFigures";
+import * as noteFigures from "@/components/blog/NoteFigures";
 import * as sparkFigures from "@/components/blog/SparkFigures";
 import { Photo } from "@/components/blog/Photo";
 import { FoldedNote, SideNote } from "@/components/blog/SideNote";
@@ -63,6 +64,7 @@ export async function renderPost(post: Post) {
         ...mapReduceFigures,
         ...modelFigures,
         ...musicFigures,
+        ...noteFigures,
         ...sparkFigures,
         img: opensWith,
         "side-note": SideNote,

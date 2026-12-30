@@ -1,0 +1,99 @@
+---
+title: Why there are twelve notes
+date: 2026-12-30
+tags: music, physics
+description: What a scale is, and a gap that never closes
+picture: NearlyBack
+draft: true
+---
+
+A piano has twelve keys before it starts again. A guitar has twelve frets before the string is half as long. After that you have the same notes, an octave higher.
+
+Twelve is a strange number for that. We count in tens. Between a note and its octave there's room for as many as you like, so why did people end up with twelve of them, and why do most songs use only seven?
+
+## What goes with the note you have?
+
+Say you have one note and nothing else, and you want a second one that goes with it.
+
+The simplest thing is one that's twice as fast. That's the octave, and it goes so well that it's no use to you. It sounds like the same note again.
+
+The next simplest is one that's three times as fast. Bring it down an octave, so that it isn't so far away, and it's one and a half times as fast. Three to two. While the lower one swings twice, the upper one swings three times, and then they meet. Musicians call this a fifth, and it's the first two notes of the Star Wars theme.[^fifth]
+
+Now you have two notes. What goes with the new one? You do the same thing again. Three to two from there, and if you've left the octave, you halve it. And again from there.
+
+You never have to know anything about music for this. You always take the best neighbour of the note you're standing on.
+
+## When are you back?
+
+Never.
+
+Every step multiplies by 3 and divides by 2. If you do that a few times, you have only threes on top and only twos below. Multiply threes with each other as long as you like, you always get an odd number. With twos you always get an even one. So the two are never the same, and you're never exactly on an octave of the note where you started.
+
+But sometimes you're close.
+
+In the picture on top, once around the circle is an octave, and every straight line is one step of three to two. Blue is where it starts, and orange is what's missing to get back there. After 5 steps it's nearly closed. After 7 it's off by a bit more than before. After 12 it's only this much:
+
+```text
+3/2, twelve times    129.746
+2, seven times       128
+```
+
+That's 1.4% too much. If you go on, you land right beside the notes that you already have, too close to be of any use. So you stop.
+
+And there they are, twelve notes, nearly evenly spread. Nobody had to pick that number. You only had to pick three to two.
+
+You can also ask it from the other side. If you cut the octave into equal steps, how close does one of them come to three to two?
+
+<HowClose>How far the nearest step is from 3/2, if you cut the octave into 7, 8, 9 and so on, up to 53 equal ones. Lower is better.</HowClose>
+
+Twelve is the first one that's really good. To beat it, you have to go to 29. With 41 it's better again, and with 53 it's nearly perfect. But on a guitar with 53 frets, the first one would be 8 mm wide, and it gets narrower from there.
+
+## Where does the gap go?
+
+The 1.4% have to go somewhere. You can't tune them away.
+
+You could make eleven of the steps perfect, and the twelfth gets all of it. For a long time people did something like that. The bad one sounded so awful that they called it the wolf, because it howls. You tuned your instrument so that the wolf was in a place where you never went, and some songs you just couldn't play.
+
+Or you share it out. Make every step a tiny bit too small, so that twelve of them close exactly. Then all twelve notes are the same distance apart, and that distance has to be a number that gives you 2 if you multiply it with itself twelve times. It's 1.0595. A prince in China, Zhu Zaiyu, worked it out and published it in 1584. Simon Stevin in Flanders came to it on his own around the same time.[^zhu]
+
+That's what's on every guitar. Each fret takes 5.6% off the string that's left, and not off the whole string, which is why they get closer and closer on the way up.
+
+It means that nothing on a guitar is quite right, except for the octaves. The three to two is off by so little that you won't notice. But the middle note of a major chord is off by 14% of a fret, and that you can hear, if somebody shows it to you once. We've all grown up with it. What you get for it is that you can start a song on any of the twelve, and it's always equally wrong.
+
+## And what's a scale?
+
+If you use all twelve, one after the other, it sounds like somebody falling down the stairs. Most music takes fewer.
+
+Which ones? Go back to the chain, and take the first few in it.
+
+<InOrder>The chain of three to two, and where its first seven notes are inside an octave. They're the white keys.</InOrder>
+
+The first five give you the scale that you hear in blues, in rock solos, and in a lot of folk music all over the world. The first seven are the white keys on the piano. Do, re, mi.
+
+It's not by chance that it's five and seven. With five, the gaps between the notes come in only two sizes, and with seven that's true again. With six you get three sizes, and so you do with eight, nine, ten and eleven. Five and seven are the places where the chain nearly closes, like twelve is, and there everything is spread about evenly.[^gaps]
+
+About, but not exactly, and that turns out to be useful. If all the gaps were the same, every note would look like every other one, and you couldn't hear where you are. With two small gaps among five big ones, there's only one place in the pattern that feels like home.
+
+People have compared recordings from all over the world. Nearly everywhere, scales have seven notes or fewer, and the gaps between them aren't equal.[^world]
+
+## Why do seven notes make more than one scale?
+
+Because it matters which of them you call home.
+
+<SevenStarts>The same seven notes, started on each of them, up to its octave. Blue is C major, orange is A minor.</SevenStarts>
+
+Every row has the same keys. What changes is where the two small gaps are, seen from the note you come back to. Start on C, and it's the major scale. Start on A, and it's a minor one, and people will tell you that it's sad. You haven't touched a single key that wasn't there before.
+
+## Did it have to be this way?
+
+It all came from one decision, that three to two is what you want. It's a good idea if you play strings or pipes, because three is one of the parts that every note on a string already has in it.
+
+If you hit a piece of metal, it isn't. In Java there are orchestras of gongs and metal bars. Their overtones don't stand at two, three and four times the lowest one. One of their scales is called slendro. It has five notes, and most of them you won't find on a piano. When people were asked which distances sound good with the sound of such a gong, some of the notes of slendro came out.[^java]
+
+So twelve isn't a law of nature. It's what you get if you have strings, and you like three to two, and you don't want to build a guitar with 53 frets.
+
+[^fifth]: The first two long ones, after the three short ones. It's called a fifth because it's the fifth note of the scale, counting the one you're on. The scale comes further down.
+[^zhu]: There's more about both of them, with sources, [on Wikipedia](https://en.wikipedia.org/wiki/12_equal_temperament).
+[^gaps]: You can check this with a calculator. Take the logarithm of 1.5 to the base of 2, multiply it by 0, 1, 2 and so on, keep what's behind the point, and sort. There's a theorem that you never get more than three sizes.
+[^world]: Savage and others, [Statistical universals reveal the structures and functions of human music](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517276), 2015. There are exceptions to all of it, that's why they call them statistical.
+[^java]: Marjieh and others, [Timbral effects on consonance](https://pmc.ncbi.nlm.nih.gov/articles/PMC11258268), 2024. The valleys for a bonang were at 2.6, 4.8 and 12 semitones, all close to notes of slendro. Two other notes of slendro didn't show up.

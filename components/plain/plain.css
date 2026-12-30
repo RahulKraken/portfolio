@@ -869,6 +869,25 @@ body:has(.plain) {
   stroke: currentColor;
 }
 
+/* Lines of equal height. */
+.plain-moving .level {
+  fill: none;
+  stroke-width: 1.1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* One of many coloured lines. */
+.plain-moving .line.fine {
+  stroke-width: 1.25;
+}
+
+/* An area as light as breath, so that many of them can lie over one another. */
+.plain-moving .wash {
+  stroke-width: 1.4;
+  fill: currentColor;
+  fill-opacity: 0.05;
+}
+
 /* A stretch of time. */
 .plain-moving .stretch {
   fill: none;
