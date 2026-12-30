@@ -17,14 +17,23 @@ import * as mapReduceFigures from "@/components/blog/MapReduceFigures";
 import * as musicFigures from "@/components/blog/MusicFigures";
 import { Photo } from "@/components/blog/Photo";
 import { FoldedNote, SideNote } from "@/components/blog/SideNote";
-import type { Post } from "./blog";
+import { CoverMotion } from "@/components/blog/Cover";
+import { cover, type Post } from "./blog";
 import { pictures } from "./pictures";
 import { postLayout, type Heading } from "./post-layout";
 
 /** Turns a post's text into page content. Formulas become MathML, so they need no extra styles or fonts. */
-export async function renderPost({ body, format, picture, slug }: Post) {
+export async function renderPost(post: Post) {
+  const { body, format, picture, slug } = post;
   if (picture && !pictures[picture]) throw new Error(`${slug}: no drawing is called ${picture}`);
   const headings: Heading[] = [];
+  // Without a picture under its title, a post opens with the first photo in its text.
+  const first = post.image || picture ? undefined : cover(post);
+  const opensWith = (props: React.ComponentProps<"img">) => {
+    const photo = createElement(Photo, props);
+    if (!first || props.src !== first) return photo;
+    return createElement(CoverMotion, { post, size: "big", children: photo });
+  };
   const { default: Content } = await evaluate(body, {
     Fragment,
     jsx,
@@ -49,7 +58,7 @@ export async function renderPost({ body, format, picture, slug }: Post) {
         ...kernelFigures,
         ...mapReduceFigures,
         ...musicFigures,
-        img: Photo,
+        img: opensWith,
         "side-note": SideNote,
         "folded-note": FoldedNote,
       },

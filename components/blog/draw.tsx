@@ -1,3 +1,5 @@
+import { travel } from "@/lib/motion";
+
 /** Small helpers shared by the moving drawings. */
 export const TAU = Math.PI * 2;
 export const WIDTH = 640;
@@ -13,13 +15,10 @@ export function curve(y: (x: number) => number, from = 0, to = WIDTH, step = 2) 
 
 export const clamp = (x: number, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 
-/** Slow at both ends, for x from 0 to 1. */
-export const ease = (x: number) => {
-  const c = clamp(x);
-  return c * c * (3 - 2 * c);
-};
+/** From 0 to 1 the way everything here moves: from rest, up to speed, and slowly to a stop. */
+export const ease = travel;
 
-/** 0 before `from`, 1 after `to`, eased between. */
+/** 0 before `from`, 1 after `to`, and `ease` between. */
 export const between = (x: number, from: number, to: number) => ease((x - from) / (to - from));
 
 /** 1 at zero distance, fading out over `reach`. */

@@ -22,7 +22,7 @@ body:has(.plain) {
   --plain-sans: var(--font-plain-sans), "Franklin Gothic", Arial, sans-serif;
   --plain-serif: var(--font-plain-serif), Georgia, serif;
   --plain-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --plain-move: var(--quick) var(--glide);
+  --plain-move: var(--light);
   width: min(860px, 100% - 40px);
   margin-inline: auto;
   padding-bottom: 96px;
@@ -127,13 +127,34 @@ body:has(.plain) {
 }
 
 .plain-portrait {
-  display: block;
-  width: 100%;
-  height: auto;
+  position: relative;
   aspect-ratio: 960 / 1012;
-  /* the clip's white is a hair darker than the page's */
+  touch-action: pan-y;
+}
+
+.plain-portrait > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The clips' white is a hair darker than the page's. */
+.plain-portrait > :is(img, video) {
   filter: brightness(1.02);
-  pointer-events: none;
+}
+
+.plain-portrait > :is(video, canvas) {
+  opacity: 0;
+}
+
+.plain-portrait[data-showing="clip"] > video,
+.plain-portrait[data-showing="ink"] > canvas {
+  opacity: 1;
+}
+
+.plain-portrait[data-showing="ink"] > img {
+  opacity: 0;
 }
 
 /* The newest posts on the front page, each with a piece of its picture */
@@ -154,38 +175,25 @@ body:has(.plain) {
   text-decoration: none;
 }
 
-.plain-card-picture {
+/* A post's opening picture, small. The same shape as the big one, so it only has to grow. */
+.plain-cover {
   overflow: hidden;
-  aspect-ratio: 2;
-  border: 1px solid var(--plain-rule);
-  transition: border-color var(--plain-move);
+  aspect-ratio: 760 / 300;
 }
 
-.plain-cards a:hover .plain-card-picture {
-  border-color: #b5b5b5;
-}
-
-.plain-card-picture .plain-moving,
-.plain-card-picture svg,
-.plain-card-picture img {
+.plain-cover :is(.plain-moving, svg, img) {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.plain-card-picture img {
+.plain-cover img {
   object-fit: cover;
-  transition:
-    opacity var(--move) var(--glide),
-    scale 700ms var(--glide);
+  transition: opacity var(--middle);
 }
 
-.plain-card-picture img[data-waiting] {
+.plain-cover img[data-waiting] {
   opacity: 0;
-}
-
-.plain-cards a:hover img {
-  scale: 1.03;
 }
 
 .plain-cards .plain-title {
@@ -254,10 +262,15 @@ body:has(.plain) {
 
 .plain-posts li {
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
+  grid-template-columns: 110px minmax(0, 1fr) 190px;
   gap: 0 26px;
-  align-items: baseline;
+  align-items: center;
   padding-block: 21px;
+}
+
+.plain-posts li > a,
+.plain-posts li > a:hover {
+  color: inherit;
 }
 
 .plain-posts li + li {
@@ -380,18 +393,12 @@ body:has(.plain) {
 
 .plain-proof-big::backdrop {
   background: #fff;
-  opacity: 0;
-  transition: opacity var(--move) var(--glide);
-}
-
-.plain-proof-big[data-open]::backdrop {
-  opacity: 1;
+  opacity: var(--open, 0);
 }
 
 .plain-proof-big img {
   max-width: min(1100px, 100vw - 40px);
   max-height: calc(100dvh - 40px);
-  transition: transform var(--move) var(--glide);
 }
 
 .plain-proof img {
@@ -534,7 +541,7 @@ body:has(.plain) {
 
 .plain-post figure > img {
   background: var(--plain-block);
-  transition: opacity var(--travel) var(--glide);
+  transition: opacity var(--heavy);
 }
 
 .plain-post figure > img[data-waiting] {
@@ -690,19 +697,10 @@ body:has(.plain) {
 /* Folded away until it is asked for. The row grows, so what is below moves with it. */
 .plain-fold {
   display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
+  /* from 0 to 1, see fold.ts */
+  grid-template-rows: calc(var(--open, 0) * 1fr);
+  opacity: var(--open, 0);
   visibility: hidden;
-  transition:
-    grid-template-rows var(--move) var(--glide),
-    opacity var(--move) var(--glide),
-    visibility var(--move);
-}
-
-.plain-fold[data-open] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  visibility: visible;
 }
 
 .plain-fold > * {
@@ -793,6 +791,19 @@ body:has(.plain) {
   fill: #fff;
 }
 
+.plain-moving .limb {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plain-moving .cut {
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
 .plain-moving .faint {
   stroke: #dcdcdc;
 }
@@ -813,7 +824,7 @@ body:has(.plain) {
 
 .plain-moving .appear {
   opacity: 0;
-  transition: opacity var(--move) var(--glide);
+  transition: opacity var(--middle);
 }
 
 .plain-moving .appear[data-on] {
@@ -999,12 +1010,7 @@ body:has(.plain) {
   border: solid currentColor;
   border-width: 0 1.3px 1.3px 0;
   content: "";
-  transform: rotate(-45deg);
-  transition: transform var(--move) var(--glide);
-}
-
-.plain-contents button[aria-expanded="true"]::before {
-  transform: translateY(-2px) rotate(45deg);
+  transform: translateY(calc(var(--open, 0) * -2px)) rotate(calc(var(--open, 0) * 90deg - 45deg));
 }
 
 .plain-contents ol {
@@ -1072,23 +1078,58 @@ body:has(.plain) {
 
 /* The old page leaves quickly, and the new one comes in while a shared title is on its way. */
 ::view-transition-old(.plain-page-out) {
-  animation: var(--quick) var(--glide) both plain-leave;
+  animation: var(--light) both plain-leave;
 }
 
 ::view-transition-new(.plain-page-in) {
-  animation: var(--move) 120ms var(--glide) both plain-arrive;
+  animation: var(--middle) 100ms both plain-arrive;
 }
 
 ::view-transition-group(.plain-title),
+::view-transition-group(.plain-picture),
 ::view-transition-group(.plain-row) {
-  animation-duration: var(--travel);
-  animation-timing-function: var(--glide);
+  animation-duration: var(--heavy-time);
+  animation-timing-function: var(--travel);
 }
 
-::view-transition-old(.plain-title),
+/* A title may be set in two lines here and in one there, so one goes before the other comes. */
+::view-transition-old(.plain-title) {
+  animation: var(--light) both plain-leave;
+}
+
 ::view-transition-new(.plain-title) {
-  animation-duration: var(--travel);
-  animation-timing-function: var(--glide);
+  animation: var(--light) 60ms both plain-arrive;
+}
+
+/* The small picture and the big one are the same picture at the same moment, so only the big one
+   shows on the way, and it stays sharp. A photo fills both shapes. */
+::view-transition-group(.plain-picture) {
+  overflow: clip;
+}
+
+::view-transition-old(.plain-picture),
+::view-transition-new(.plain-picture) {
+  height: 100%;
+  animation: none;
+  object-fit: cover;
+}
+
+::view-transition-old(.big),
+::view-transition-new(.small) {
+  display: none;
+}
+
+/* On a phone the big drawing has a layout of its own, so there the two fade into each other. */
+@media (max-width: 640px) {
+  ::view-transition-old(.plain-picture) {
+    display: block;
+    animation: var(--light) both plain-leave;
+  }
+
+  ::view-transition-new(.plain-picture) {
+    display: block;
+    animation: var(--light) both plain-arrive;
+  }
 }
 
 /* On a big monitor everything grows a little, so the page doesn't sit small in the middle. */
@@ -1149,9 +1190,7 @@ body:has(.plain) {
     border-radius: 50%;
     background: var(--plain-ink);
     opacity: 0;
-    transition:
-      transform var(--move) var(--glide),
-      opacity var(--plain-move);
+    transition: opacity var(--plain-move);
   }
 
   .plain-contents-dot[data-on] {
@@ -1218,8 +1257,12 @@ body:has(.plain) {
   }
 
   .plain-posts li {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 2px;
+    grid-template-columns: minmax(0, 1fr) 116px;
+    gap: 2px 18px;
+  }
+
+  .plain-posts li > time {
+    grid-column: 1 / -1;
   }
 
   .plain-post,
@@ -1278,7 +1321,7 @@ body:has(.plain) {
 
 @media (prefers-reduced-motion: no-preference) {
   .plain-checklist path {
-    animation: plain-tick var(--travel) 260ms var(--glide) backwards;
+    animation: plain-tick var(--heavy) 260ms backwards;
   }
 }
 

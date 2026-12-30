@@ -1,7 +1,0 @@
-/* Everything that moves uses one curve and three lengths, so the site moves as one thing. */
-:root {
-  --glide: cubic-bezier(0.25, 0.8, 0.3, 1);
-  --quick: 180ms;
-  --move: 320ms;
-  --travel: 480ms;
-}

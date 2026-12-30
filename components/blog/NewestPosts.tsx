@@ -1,28 +1,18 @@
-import { createElement } from "react";
 import { Card } from "./Card";
-import { Photo } from "./Photo";
+import { Cover, hasCover } from "./Cover";
 import { PostTitle } from "./PostTitle";
-import { cover, formatDate, listedPosts } from "@/lib/blog";
-import { pictures } from "@/lib/pictures";
+import { formatDate, listedPosts } from "@/lib/blog";
 
-/** The three newest posts that have a picture, each with a piece of it. */
+/** The three newest posts that have a picture. */
 export function NewestPosts() {
-  const posts = listedPosts()
-    .filter((post) => post.picture || cover(post))
-    .slice(0, 3);
+  const posts = listedPosts().filter(hasCover).slice(0, 3);
   if (!posts.length) return null;
   return (
     <ul className="plain-cards">
       {posts.map((post) => (
         <li key={post.slug}>
           <Card href={`/blog/${post.slug}`}>
-            <div className="plain-card-picture">
-              {post.picture ? (
-                createElement(pictures[post.picture])
-              ) : (
-                <Photo src={cover(post)} alt="" loading="lazy" />
-              )}
-            </div>
+            <Cover post={post} />
             <h2>
               <PostTitle post={post} />
             </h2>

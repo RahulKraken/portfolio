@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Heading } from "@/lib/post-layout";
+import { follow, weights } from "@/lib/motion";
+import { fold } from "./fold";
 import { scrollToElement } from "./scroll";
 
 /** The id of the article itself, so the first line of the contents is where a post begins. */
@@ -15,11 +17,21 @@ export function Contents({ headings: sections }: { headings: Heading[] }) {
   const headings = useMemo(() => [{ id: TOP, text: "Introduction" }, ...sections], [sections]);
   const nav = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState<string>();
-  const [dot, setDot] = useState(0);
+  const dot = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
-  const fold = useId();
+  const folded = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const foldId = useId();
 
   useEffect(() => {
+    let motion: ReturnType<typeof follow> | undefined;
+    const slide = (top: number) => {
+      if (motion) return motion.to(top);
+      motion = follow(top, weights.middle, (at) => {
+        if (dot.current) dot.current.style.transform = `translateY(${at}px)`;
+      });
+      motion.put(top);
+    };
     const mark = () => {
       const passed = headings.filter(
         ({ id }) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < 160,
@@ -27,7 +39,7 @@ export function Contents({ headings: sections }: { headings: Heading[] }) {
       const id = passed.at(-1)?.id;
       setCurrent(id);
       const link = id && nav.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
-      if (link) setDot(link.offsetTop);
+      if (link) slide(link.offsetTop);
     };
     mark();
     window.addEventListener("scroll", mark, { passive: true });
@@ -64,22 +76,26 @@ export function Contents({ headings: sections }: { headings: Heading[] }) {
     <div className="plain-contents">
       <nav ref={nav} aria-label="Contents">
         <span
+          ref={dot}
           className="plain-contents-dot"
           data-on={current ? true : undefined}
-          style={{ transform: `translateY(${dot}px)` }}
           aria-hidden
         />
         {list}
       </nav>
       <button
+        ref={button}
         type="button"
         aria-expanded={open}
-        aria-controls={fold}
-        onClick={() => setOpen(!open)}
+        aria-controls={foldId}
+        onClick={() => {
+          setOpen(!open);
+          fold(folded.current, !open, button.current);
+        }}
       >
         Contents
       </button>
-      <div id={fold} className="plain-fold" data-open={open || undefined}>
+      <div ref={folded} id={foldId} className="plain-fold">
         <div>{list}</div>
       </div>
     </div>

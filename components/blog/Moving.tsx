@@ -4,7 +4,7 @@ import {
   memo,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -14,6 +14,9 @@ import { painter } from "./paint";
 
 const QUIET = "(prefers-reduced-motion: reduce)";
 const NARROW = "(max-width: 640px)";
+
+/** Where each drawing is, by its label: seconds passed, and how fast its time runs. */
+const places = new Map<string, { seconds: number; speed: number }>();
 
 /** Whether the reader's screen matches. Undefined on the server, which can't know. */
 function useMedia(query: string) {
@@ -40,13 +43,13 @@ function useMedia(query: string) {
  * With a `narrow` size, `draw` is also asked for a layout for phones. The server sends both and the
  * stylesheet shows one, so nothing jumps while the page wakes up.
  *
- * In a card on the front page only the `piece` of it shows: x, y, width and height in the drawing.
+ * It remembers how far it got, so the small picture in a list and the big one in its post are always
+ * at the same moment, and one can turn into the other.
  */
 export function Moving({
   label,
   size,
   narrow,
-  piece = [0, 0, ...size],
   from = 0,
   draw,
   children,
@@ -54,7 +57,6 @@ export function Moving({
   label: string;
   size: [width: number, height: number];
   narrow?: [width: number, height: number];
-  piece?: [x: number, y: number, width: number, height: number];
   from?: number;
   draw: (seconds: number, narrow: boolean) => React.ReactNode;
   children?: React.ReactNode;
@@ -67,24 +69,24 @@ export function Moving({
   const card = awake !== undefined;
   const playing = card ? awake && !quiet : (choice ?? !quiet);
 
-  /** How far the drawing has got, and how fast its time runs, from 0 to 1. */
-  const seconds = useRef(from);
-  const speed = useRef(0);
   const latest = useRef(draw);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = draw;
   });
 
   // The speed eases, so a drawing glides to a stop and back into motion from wherever it is.
-  useEffect(() => {
+  // Before the first paint, so a page change starts from the right moment of the drawing.
+  useLayoutEffect(() => {
     const target = figure.current;
     const svg = target?.querySelector("svg");
     if (!target || !svg) return;
     const paint = painter(svg);
     const isNarrow = svg.classList.contains("narrow");
-    const show = () => paint(latest.current(seconds.current, isNarrow));
-    if (seconds.current !== from) show();
+    const place = places.get(label) ?? { seconds: from, speed: 0 };
+    places.set(label, place);
+    const show = () => paint(latest.current(place.seconds, isNarrow));
+    if (place.seconds !== from) show();
 
     let frame = 0;
     let last = 0;
@@ -93,13 +95,13 @@ export function Moving({
       const passed = last ? Math.min(now - last, 100) / 1000 : 0;
       last = now;
       const goal = playing && seen ? 1 : 0;
-      speed.current += (goal - speed.current) * (1 - Math.exp(-passed / 0.14));
-      if (goal === 0 && speed.current < 0.004) speed.current = 0;
-      if (passed && speed.current) {
-        seconds.current += passed * speed.current;
+      place.speed += (goal - place.speed) * (1 - Math.exp(-passed / 0.14));
+      if (goal === 0 && place.speed < 0.004) place.speed = 0;
+      if (passed && place.speed) {
+        place.seconds += passed * place.speed;
         show();
       }
-      frame = goal || speed.current ? requestAnimationFrame(tick) : 0;
+      frame = goal || place.speed ? requestAnimationFrame(tick) : 0;
     };
     const watch = new IntersectionObserver(([entry]) => {
       seen = entry.isIntersecting;
@@ -112,7 +114,7 @@ export function Moving({
       watch.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [playing, small, from]);
+  }, [playing, small, from, label]);
 
   const button = (
     <button
@@ -130,7 +132,7 @@ export function Moving({
   if (card)
     return (
       <span ref={figure} className="plain-moving">
-        <Still {...still} view={piece.join(" ")} />
+        <Still {...still} view={whole(size)} />
       </span>
     );
 

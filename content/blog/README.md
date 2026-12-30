@@ -17,7 +17,8 @@ The post.
 - `draft: true` shows the post in previews only, never on the live site.
 - `description` is optional: the line under the title, also shown in link previews.
 - `image` is optional: a picture under the title, like `/blog/picture.png`. `imageAlt` describes it.
-- `picture` is a drawing under the title instead, by its name in `lib/render-post.ts`.
+- `picture` is a drawing under the title instead, by its name in `lib/pictures.ts`. Give it a size of 760 by 300,
+  because it also stands small in the list and on the front page. Without either, the first photo in the text is used.
 
 The blog is one flat list. Each post stands on its own; a tag only narrows the list.
 
@@ -41,3 +42,5 @@ and holds it still for readers who ask for less motion. `KernelFigures.tsx` is t
 layout for phones. The page is ink and grey. Colour is only for pictures and code, only on the thing to follow, and one
 thing keeps its colour through a whole post. The bike, cluster, inference, hearing and music drawings wait there for
 their posts.
+
+Things move with `ease` and `between` from `draw.tsx`: from rest, up to speed, slowly to a stop, never past their place.

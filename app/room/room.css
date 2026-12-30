@@ -863,9 +863,9 @@
   box-shadow: 0 15px 50px #29302713;
   transform-origin: 100% 100%;
   transition:
-    opacity var(--quick) var(--glide),
-    transform var(--quick) var(--glide),
-    display var(--quick) allow-discrete;
+    opacity var(--light),
+    transform var(--light),
+    display var(--light-time) allow-discrete;
 }
 .studio-menu[hidden] {
   display: none;

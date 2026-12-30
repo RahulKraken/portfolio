@@ -19,29 +19,52 @@ const words = [
 const shuffled = (spots: number) =>
   Array.from({ length: spots }, (_, i) => i).sort((a, b) => chance(a * 7 + 3) - chance(b * 7 + 3));
 
-/** Every square's place in the text, and its place once its word has been gathered. */
+type Square = {
+  word: number;
+  from: [number, number];
+  to: [number, number];
+  /** When it lets go of the page, when it leaves its pile again, and how long each takes. */
+  falls: number;
+  leaves: number;
+  takes: number;
+};
+
+/** Every square's place in the text, and its place in the pile of its word. */
 const layout = (narrow: boolean) => {
   const cell = narrow ? 16 : 18;
   const across = narrow ? 21 : 42;
   const spots = shuffled(across * (narrow ? 27 : 16));
-  const squares: { from: [number, number]; to: [number, number]; word: number }[] = [];
+  const squares: Square[] = [];
   const labels: [number, number][] = [];
   let left = 1;
   let top = 4;
   let k = 0;
   words.forEach(({ squares: count, cols }, word) => {
     const wide = narrow ? across : cols;
-    const y0 = narrow ? top : 62;
+    const rows = Math.ceil(count / wide);
     const x0 = narrow ? 2 : left;
-    labels.push(narrow ? [x0, y0 + Math.ceil(count / wide) * cell + 17] : [x0 + 1, 232]);
-    for (let i = 0; i < count; i++, k++)
+    const floor = narrow ? top + rows * cell : 206;
+    labels.push(narrow ? [x0, floor + 17] : [x0 + 1, 232]);
+    for (let i = 0; i < count; i++, k++) {
+      const row = Math.floor(i / wide);
+      const from: [number, number] = [
+        2 + (spots[k] % across) * cell,
+        6 + Math.floor(spots[k] / across) * cell,
+      ];
+      const to: [number, number] = [x0 + (i % wide) * cell, floor - (row + 1) * cell];
+      // The bottom of a pile lands first and leaves last. A longer way takes more time.
+      const wait = chance(i * 11 + 5) * 0.5;
       squares.push({
         word,
-        from: [2 + (spots[k] % across) * cell, 6 + Math.floor(spots[k] / across) * cell],
-        to: [x0 + (i % wide) * cell, y0 + Math.floor(i / wide) * cell],
+        from,
+        to,
+        falls: 1 + (row / rows) * 1.3 + wait,
+        leaves: 9.2 + (1 - row / rows) * 1.1 + wait,
+        takes: 1.1 + 0.055 * Math.sqrt(Math.hypot(to[0] - from[0], to[1] - from[1])),
       });
+    }
     left += cols * cell + 22;
-    top += Math.ceil(count / wide) * cell + 30;
+    top += rows * cell + 30;
   });
   return { cell, squares, labels };
 };
@@ -55,26 +78,28 @@ export function WordsGather() {
       label="Small squares scattered over a page, one colour for each word. They gather into six blocks: define is the biggest, then struct, if, the, return and int"
       size={[760, 300]}
       narrow={[340, 448]}
-      piece={[0, -40, 760, 380]}
-      from={6}
+      from={7}
       draw={(t, narrow) => {
         const { cell, squares, labels } = narrow ? narrowLayout : wideLayout;
-        const at = t % 13;
-        const named = between(at, 4.4, 5.2) * (1 - between(at, 8.6, 9.2));
+        const at = t % 13.4;
+        const named = between(at, 4.6, 5.4) * (1 - between(at, 8.7, 9.4));
         return (
           <>
-            {squares.map(({ from, to, word }, i) => {
+            {squares.map(({ from, to, word, falls, leaves, takes }, i) => {
               const { tone, shade = 0.75 } = words[word] as { tone?: string; shade?: number };
-              const wait = chance(i * 11 + 5);
-              const go =
-                between(at, 1.2 + wait * 1.6, 3 + wait * 1.6) *
-                (1 - between(at, 8.8 + wait * 1.6, 10.6 + wait * 1.6));
+              // It slides over first and then sinks onto the pile, so it comes down from above.
+              const [x, y] = [0.72, 1].map((end, k) => {
+                const begin = k * 0.2;
+                const down = between(at, falls + takes * begin, falls + takes * end);
+                const back = between(at, leaves + takes * begin, leaves + takes * end);
+                return from[k] + (to[k] - from[k]) * (down - back);
+              });
               return (
                 <g key={i} className={tone}>
                   <rect
                     className="fill edged"
-                    x={n(from[0] + (to[0] - from[0]) * go)}
-                    y={n(from[1] + (to[1] - from[1]) * go)}
+                    x={n(x)}
+                    y={n(y)}
                     width={cell - 4}
                     height={cell - 4}
                     style={{ fillOpacity: n(tone ? 0.75 : shade) }}

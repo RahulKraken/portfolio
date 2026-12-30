@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fold } from "./fold";
 
 const folded = (number: string) => `note-${number}`;
 
@@ -21,7 +22,7 @@ export function SideNote({ number, children }: { number: string; children: React
         aria-expanded={open}
         onClick={() => {
           setOpen(!open);
-          document.getElementById(folded(number))?.toggleAttribute("data-open", !open);
+          fold(document.getElementById(folded(number)), !open);
         }}
       >
         {number}

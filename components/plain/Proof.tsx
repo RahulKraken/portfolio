@@ -1,44 +1,44 @@
 "use client";
 
 import { useRef } from "react";
+import { follow, weights } from "@/lib/motion";
 
 /** A small picture that grows to fill the window when it is opened, from where it stands. */
 export function Proof({ src, alt }: { src: string; alt: string }) {
   const small = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const big = useRef<HTMLImageElement>(null);
+  const open = useRef(false);
 
-  /** The big picture moved back over the small one. */
-  function home() {
-    const from = small.current!.getBoundingClientRect();
-    const to = big.current!;
-    const x = from.left + from.width / 2 - window.innerWidth / 2;
-    const y = from.top + from.height / 2 - window.innerHeight / 2;
-    return `translate(${x}px, ${y}px) scale(${from.width / to.offsetWidth})`;
+  const motion = useRef<ReturnType<typeof follow>>(undefined);
+
+  /** Places the big picture between the small one, at 0, and the middle of the window, at 1. */
+  function show(at: number) {
+    const to = big.current;
+    if (!to || !small.current || !dialog.current?.open) return;
+    const from = small.current.getBoundingClientRect();
+    const left = 1 - at;
+    const x = (from.left + from.width / 2 - window.innerWidth / 2) * left;
+    const y = (from.top + from.height / 2 - window.innerHeight / 2) * left;
+    const size = 1 + (from.width / to.offsetWidth - 1) * left;
+    to.style.transform = `translate(${x}px, ${y}px) scale(${size})`;
+    dialog.current.style.setProperty("--open", String(at));
+    if (!at && !open.current) dialog.current.close();
   }
 
-  function open() {
-    const { style } = big.current!;
-    dialog.current!.showModal();
-    // Put it over the small picture at once, let the browser see that, and only then let it move.
-    style.transition = "none";
-    style.transform = home();
-    big.current!.getBoundingClientRect();
-    style.transition = "";
-    style.transform = "none";
-    dialog.current!.dataset.open = "";
-  }
-
-  function close() {
-    delete dialog.current!.dataset.open;
-    big.current!.style.transform = home();
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (still) dialog.current!.close();
+  function turn(on: boolean) {
+    open.current = on;
+    motion.current ??= follow(0, weights.heavy, show);
+    if (on && !dialog.current!.open) {
+      dialog.current!.showModal();
+      show(0);
+    }
+    motion.current.to(on ? 1 : 0);
   }
 
   return (
     <>
-      <button ref={small} type="button" className="plain-proof" onClick={open}>
+      <button ref={small} type="button" className="plain-proof" onClick={() => turn(true)}>
         {/* eslint-disable-next-line @next/next/no-img-element -- size isn't known from the text file */}
         <img src={src} alt={alt} loading="lazy" />
       </button>
@@ -46,14 +46,10 @@ export function Proof({ src, alt }: { src: string; alt: string }) {
         ref={dialog}
         className="plain-proof-big"
         aria-label={alt}
-        onClick={close}
+        onClick={() => turn(!open.current)}
         onCancel={(event) => {
           event.preventDefault();
-          close();
-        }}
-        onTransitionEnd={(event) => {
-          if (event.target === big.current && !("open" in dialog.current!.dataset))
-            dialog.current!.close();
+          turn(false);
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- as above */}

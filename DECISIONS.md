@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12-31 — Speeding up from rest, slowing into place, never past it
+
+**Decision:** `lib/motion.ts` holds the one curve and three weights the whole site moves with. It writes the variables for the stylesheet, gives the drawings their `ease`, and has a `Follower` for what can be turned around on the way: folds, the dot in the contents, the big picture on List 100. A follower keeps its speed when its target changes. This replaces `app/motion.css`.
+
+Every post has one opening picture. It stands small on the front page and in the list, and grows into its place in the post with the title; a drawing remembers where it was, so both sizes are at the same moment. A post without a picture has an empty place, never a made-up one.
+
+A pointer over the portrait drags its lines like ink on water: `components/plain/ink.ts`, a small fluid in WebGL. It reads `public/ripple-ink.mp4`, the same clip with each point’s distance to the nearest edge of ink, so lines stay sharp when they are pulled.
+
+**Options considered:** springs that overshoot a little; a mesh or a lens that bends the clip near the pointer; an animation library.
+
+**Chosen and why:** Rahul asked for more real physics, then said he doesn’t want overshooting but acceleration and deceleration. He asked for the blog pictures in the list too, and for a portrait that answers the mouse without looking mathematical.
+
 ## 2026-12-30 — The front page plays the ripple portrait
 
 **Decision:** the portrait is the clip from the link preview, `public/og/ripple-portrait-v1.mp4`, made for a white page as `public/ripple-portrait.mp4`: the same frames and timing, enlarged, near-black, with lines that thin out and fade away from the face. Under the text stand the three newest posts that have a picture, each with a piece of it.
@@ -10,7 +22,7 @@
 
 ## 2026-12-30 — One way of moving
 
-**Decision:** every page change, fold, picture and drawing moves with the curve and three lengths in `app/motion.css`. A `template.tsx` per level wraps pages in `PageFade`; `PageMotion` gives the browser’s Back and Forward the same movement and returns to the line you left. Drawings are painted straight into their svg by `components/blog/paint.ts`, not by React: sixty React updates a second cut page transitions short. Each drawing has to ease in and out of its loop, with nothing visible that jumps between two frames.
+**Decision:** every page change, fold, picture and drawing moves with one curve and three lengths (now in `lib/motion.ts`). A `template.tsx` per level wraps pages in `PageFade`; `PageMotion` gives the browser’s Back and Forward the same movement and returns to the line you left. Drawings are painted straight into their svg by `components/blog/paint.ts`, not by React: sixty React updates a second cut page transitions short. Each drawing has to ease in and out of its loop, with nothing visible that jumps between two frames.
 
 **Options considered:** an animation library; the browser’s own scroll restoration, which can’t wait for the old page’s picture.
 

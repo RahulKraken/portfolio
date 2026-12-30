@@ -43,7 +43,6 @@ export function KernelMemory() {
       label="A grid of kernel memory. A program moves between a patch of its own and a short table. When it reaches for any other square, that square turns red and the program is sent back"
       size={[760, 300]}
       narrow={[340, 420]}
-      piece={[80, 0, 600, 300]}
       from={step * 6.75}
       draw={(t, narrow) => {
         const { cols, rows, own, table, stops } = layout(narrow);
