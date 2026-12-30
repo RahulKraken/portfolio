@@ -180,23 +180,45 @@ body:has(.plain) {
 
 /* A post's opening picture, small. The same shape as the big one, so it only has to grow. */
 .plain-cover {
-  overflow: hidden;
+  --big: 0;
   aspect-ratio: 760 / 300;
 }
 
-.plain-cover :is(.plain-moving, svg, img) {
+.plain-cover :is(.plain-stage, .plain-frame, .plain-moving, svg, img) {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.plain-cover .plain-moving :is(.line, .dotted) {
-  stroke-width: 1;
+/* Too small to read there. On the way to the big picture the words come in as it grows. */
+:is(.plain-cover, .plain-stage[data-on-the-way]) :is(text, .letter) {
+  opacity: var(--big);
 }
 
-/* Too small to read there. */
-.plain-cover :is(text, .letter) {
-  display: none;
+/* A page with many fine lines is drawn with rougher edges than one with few. On a sheet of its own
+   each picture gets the smooth ones, and looks the same standing still as it does on the way. */
+.plain-stage {
+  will-change: transform;
+}
+
+/* Between two pages a picture has a size of its own, and leaves the page around it alone. */
+.plain-stage[data-on-the-way] {
+  position: relative;
+  overflow: clip;
+}
+
+.plain-stage[data-on-the-way] :is(.plain-frame, .plain-frame > *) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  margin: 0;
+  transition: none;
+}
+
+.plain-stage[data-on-the-way] svg {
+  width: 100%;
+  height: 100%;
 }
 
 .plain-cover img {
@@ -206,6 +228,11 @@ body:has(.plain) {
 
 .plain-cover img[data-waiting] {
   opacity: 0;
+}
+
+/* The small photo is cut to the shape of the drawings. On the way the rest of it comes into view. */
+.plain-stage[data-on-the-way] img {
+  object-fit: cover;
 }
 
 .plain-cards .plain-title {
@@ -469,14 +496,15 @@ body:has(.plain) {
   text-wrap: balance;
 }
 
-.plain-post-top img {
-  margin: 44px auto 0;
+.plain-post-top .plain-stage {
+  margin-top: 44px;
 }
 
-.plain-post-top figure {
+.plain-frame > * {
+  display: block;
   position: relative;
-  max-width: 760px;
-  margin: 44px auto 0;
+  margin: 0 auto;
+  line-height: 0;
 }
 
 .plain-post-body > * {
@@ -794,9 +822,12 @@ body:has(.plain) {
 }
 
 .plain-moving :is(.line, .faint, .dotted, .ring) {
+  --weight: 1.6px;
+
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  /* finer in a small picture, and in between on the way */
+  stroke-width: calc(1px + (var(--weight) - 1px) * var(--big, 1));
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -822,11 +853,40 @@ body:has(.plain) {
 
 /* The parts of a drawing, the same in every one: an axis, a line that only helps, many thin lines
    that belong together, and the line to follow, which is .line above. */
-.plain-moving :is(.axis, .dashed, .thin) {
+.plain-moving :is(.axis, .dashed, .thin, .weave, .again) {
+  --weight: 1px;
+  --there: 1;
+
   fill: none;
   stroke: currentColor;
-  stroke-width: 1;
+  stroke-width: var(--weight);
+  stroke-opacity: var(--there);
+}
+
+.plain-moving :is(.axis, .dashed, .thin) {
   stroke-linecap: round;
+}
+
+/* In a small picture these would be thinner than a screen can draw, and break up into dots. There
+   they are as thin as it can, and fainter instead. */
+:is(.plain-cover, .plain-stage[data-on-the-way])
+  .plain-moving
+  :is(.axis, .dashed, .thin, .weave, .again) {
+  --hair: 0.5px;
+  --faint: 0.5;
+
+  stroke-width: calc(var(--hair) + (var(--weight) - var(--hair)) * var(--big));
+  stroke-opacity: calc(var(--there) * (var(--faint) + (1 - var(--faint)) * var(--big)));
+  vector-effect: non-scaling-stroke;
+}
+
+@media (max-resolution: 1.5dppx) {
+  :is(.plain-cover, .plain-stage[data-on-the-way])
+    .plain-moving
+    :is(.axis, .dashed, .thin, .weave, .again) {
+    --hair: 1px;
+    --faint: 0.25;
+  }
 }
 
 .plain-moving .axis {
@@ -839,12 +899,12 @@ body:has(.plain) {
 }
 
 .plain-moving .thin {
-  stroke-width: 0.85;
-  stroke-opacity: 0.42;
+  --weight: 0.85px;
+  --there: 0.42;
 }
 
 .plain-moving .thin.followed {
-  stroke-opacity: 0.62;
+  --there: 0.62;
 }
 
 /* As wide as what it carries. */
@@ -878,12 +938,13 @@ body:has(.plain) {
 
 /* One of many coloured lines. */
 .plain-moving .line.fine {
-  stroke-width: 1.25;
+  --weight: 1.25px;
 }
 
 /* An area as light as breath, so that many of them can lie over one another. */
 .plain-moving .wash {
-  stroke-width: 1.4;
+  --weight: 1.4px;
+
   fill: currentColor;
   fill-opacity: 0.05;
 }
@@ -906,21 +967,16 @@ body:has(.plain) {
 
 /* Everything joined to everything: each line hardly there, all of them a texture. */
 .plain-moving .weave {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 0.6;
-  stroke-opacity: 0.1;
+  --weight: 0.6px;
+  --there: 0.1;
 }
 
 .plain-moving .again {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1;
-  stroke-opacity: 0.6;
+  --there: 0.6;
 }
 
 .plain-moving .strong-line {
-  stroke-width: 2.4;
+  --weight: 2.4px;
 }
 
 .plain-moving .broken {
@@ -1238,44 +1294,53 @@ body:has(.plain) {
   animation: var(--light) 60ms both plain-arrive;
 }
 
-/* The small picture and the big one are the same picture at the same moment, so only the big one
-   shows on the way, and it stays sharp. A photo fills both shapes. */
+/* The picture on the new page is drawn anew at every size it has on the way (Shared.tsx), so it is all
+   there is to see. */
 ::view-transition-group(.plain-picture) {
   overflow: clip;
 }
 
-::view-transition-old(.plain-picture),
+::view-transition-old(.plain-picture) {
+  display: none;
+}
+
 ::view-transition-new(.plain-picture) {
+  width: var(--picture-wide, 100%);
+  height: var(--picture-high, 100%);
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* A photo hides the old one below it, which is there in case the new one is still loading. */
+::view-transition-old(.plain-picture.photo) {
+  display: block;
   height: 100%;
   animation: none;
   object-fit: cover;
 }
 
-/* Its lines are finer when it is small, so the two change places while it is at that size. */
-::view-transition-new(.big) {
-  animation: 120ms both plain-arrive;
-}
-
-::view-transition-old(.big) {
-  z-index: 1;
-  animation: 140ms calc(var(--heavy-time) - 140ms) both plain-leave;
-}
-
-::view-transition-old(.plain-picture),
-::view-transition-new(.plain-picture) {
-  mix-blend-mode: normal;
-}
-
-/* On a phone the big drawing has a layout of its own, so there the two fade into each other. */
+/* On a phone the big drawing has a layout of its own, so there the two turn into each other. */
 @media (max-width: 640px) {
-  ::view-transition-old(.plain-picture) {
+  .plain-stage[data-on-the-way] .plain-moving > svg:is(.wide, .narrow) {
+    position: absolute;
+    inset: 0;
     display: block;
-    animation: var(--light) both plain-leave;
+    opacity: var(--big);
   }
 
-  ::view-transition-new(.plain-picture) {
+  .plain-stage[data-on-the-way] .plain-moving > svg.wide {
+    opacity: calc(1 - var(--big));
+  }
+
+  ::view-transition-old(.plain-picture.small) {
     display: block;
-    animation: var(--light) both plain-arrive;
+    height: 100%;
+    animation: var(--heavy) both plain-leave;
+    object-fit: contain;
+  }
+
+  ::view-transition-new(.plain-picture.small) {
+    animation: var(--heavy) both plain-arrive;
   }
 }
 
@@ -1427,7 +1492,7 @@ body:has(.plain) {
     font-size: 29px;
   }
 
-  .plain-post-top img {
+  .plain-post-top .plain-stage {
     margin-top: 28px;
   }
 

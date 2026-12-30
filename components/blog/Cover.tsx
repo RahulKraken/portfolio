@@ -15,9 +15,15 @@ export function CoverMotion({
   children: React.ReactNode;
 }) {
   return (
-    <Shared name={`picture-${post.slug}`} share={`plain-picture ${size}`}>
-      {children}
-    </Shared>
+    <div className="plain-stage" data-picture={post.slug}>
+      <Shared
+        name={`picture-${post.slug}`}
+        share={`plain-picture ${size}${post.picture ? "" : " photo"}`}
+        live={post.slug}
+      >
+        <div className="plain-frame">{children}</div>
+      </Shared>
+    </div>
   );
 }
 
