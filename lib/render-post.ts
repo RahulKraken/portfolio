@@ -1,4 +1,5 @@
 import { evaluate } from "@mdx-js/mdx";
+import { createElement } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
@@ -9,16 +10,22 @@ import { Figure } from "@/components/blog/Figure";
 import * as bikeFigures from "@/components/blog/BikeFigures";
 import * as clusterFigures from "@/components/blog/ClusterFigures";
 import * as ebpfFigures from "@/components/blog/EbpfFigures";
-import { Gap } from "@/components/blog/Gap";
 import * as hearingFigures from "@/components/blog/HearingFigures";
 import * as inferenceFigures from "@/components/blog/InferenceFigures";
+import * as kernelFigures from "@/components/blog/KernelFigures";
 import * as musicFigures from "@/components/blog/MusicFigures";
 import { SideNote } from "@/components/blog/SideNote";
 import type { Post } from "./blog";
 import { postLayout, type Heading } from "./post-layout";
 
+/** Drawings that can stand under a title. A post names one with `picture:`. */
+const pictures: Record<string, React.ComponentType> = {
+  KernelMemory: kernelFigures.KernelMemory,
+};
+
 /** Turns a post's text into page content. Formulas become MathML, so they need no extra styles or fonts. */
-export async function renderPost({ body, format }: Post) {
+export async function renderPost({ body, format, picture, slug }: Post) {
+  if (picture && !pictures[picture]) throw new Error(`${slug}: no drawing is called ${picture}`);
   const headings: Heading[] = [];
   const { default: Content } = await evaluate(body, {
     Fragment,
@@ -36,16 +43,17 @@ export async function renderPost({ body, format }: Post) {
     content: Content({
       components: {
         Figure,
-        Gap,
         ...bikeFigures,
         ...clusterFigures,
         ...ebpfFigures,
         ...hearingFigures,
         ...inferenceFigures,
+        ...kernelFigures,
         ...musicFigures,
         "side-note": SideNote,
       },
     }),
     headings,
+    picture: picture ? createElement(pictures[picture]) : null,
   };
 }

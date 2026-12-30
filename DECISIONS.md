@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12-30 — Whole posts in one flat list
+
+**Decision:** `/blog` is one flat list, newest first, with small grey tags. Series, numbered parts and category sections are gone, and so are the 18 posts that held only drawings and gaps; their drawings stay for later. A post joins the list when it reads from start to finish. The first is `kernel-runs-untrusted-code`, about eBPF, still `draft: true`. The page is ink and grey, links included; colour is only in pictures and code, on the thing to follow, and keeps its meaning through a post.
+
+**Options considered:** an accent colour for each post or tag; coloured tags on the list.
+
+**Chosen and why:** Rahul asked for standalone blogs with tags, written in full, with colour that makes sense and not “like a clown”, and pointed to the Thinking Machines blog, which keeps its colour inside its figures. The program, its bytecode, the kernel’s messages and every number in the eBPF post come from running it on Linux 6.18.
+
+**How to reverse:** delete the post; earlier shells are in the branch’s history.
+
 ## 2026-12-30 — Every subject as a draft with moving drawings
 
 **Decision:** The blog keeps three of the five 2025 posts. eBPF, map-reduce, Spark, Flink, inference, music and bikes are in the list as drafts. Titles, headings and first lines are Rahul’s own words, captions state checked facts, and `<Gap />` marks where he writes. The build fails if a post with a gap is taken out of draft.

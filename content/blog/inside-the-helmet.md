@@ -1,7 +1,7 @@
 ---
 title: Inside the Helmet
 date: 2025-04-19
-category: track
+tags: track
 description: Fear, Flow and Everything in Between
 ---
 

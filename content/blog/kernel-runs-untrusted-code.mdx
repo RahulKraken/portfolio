@@ -1,0 +1,237 @@
+---
+title: How the Linux kernel runs code it doesn't trust
+date: 2026-12-30
+tags: software
+description: eBPF, from the inside
+picture: KernelMemory
+draft: true
+---
+
+Ask Python to print two letters and quit. How many files does it open on the way?
+
+```sh
+python3 -c 'print("hi")'
+```
+
+On the machine behind this post, 49.[^machine] Python won't tell you that, because it isn't counting. The kernel could. A program can't open a file on its own, it has to ask the kernel with a system call, and for opening files that call is `openat`. So all 49 went through the same door.
+
+The usual way to watch that door is `strace`. It stops the program at its system calls, looks, and lets it go again. It works, and it's painfully slow. A loop that opens and closes one file takes 0.74 microseconds a round here. Under `strace` it takes 90. Try that on a busy database and somebody will call you.
+
+What you really want is one line, `count++`, sitting right where files get opened. But that place is inside the kernel, and code in there can do anything it likes. It can write over any memory in the machine. One wrong pointer and the whole thing goes down, so nobody should let you in with your one line.
+
+eBPF is how Linux lets you in anyway. You hand the kernel a small program and say where it should run. The kernel checks it first, and if the program could touch something it shouldn't, it's refused before a single instruction has run.
+
+How can it know that without running it? Let's take the one line all the way through and see.
+
+## Why not just send everything out?
+
+There's a lazier option. Let the kernel send a message for every open, and count them outside.
+
+<CopyOrCount>Every square is one file being opened. On top, each one is sent out to your program. Below, they are counted in the kernel and only the number comes out.</CopyOrCount>
+
+For 49 opens nobody cares. For every packet on a network card you care a lot, and that's where this whole thing started. In 1993 two people at Berkeley Lab gave the kernel a way to run a tiny filter on each packet, so only the ones you asked for had to be copied out.[^bpf] When you type `tcpdump port 22`, that `port 22` is still turned into a little program and handed to the kernel.
+
+That was BPF, the Berkeley Packet Filter. The e is for extended. The new one has more registers, memory that stays between runs, and many more places to run than a socket. Packets are only one of the things it does now, but the name stuck.
+
+## The program
+
+Here is the counter, all of it.
+
+```c
+#include <linux/bpf.h>
+#include <bpf/bpf_helpers.h>
+
+struct {
+	__uint(type, BPF_MAP_TYPE_HASH);
+	__uint(max_entries, 1024);
+	__type(key, __u32);
+	__type(value, __u64);
+} opens SEC(".maps");
+
+SEC("tracepoint/syscalls/sys_enter_openat")
+int count_opens(void *ctx)
+{
+	__u32 pid = bpf_get_current_pid_tgid() >> 32;
+	__u64 one = 1;
+	__u64 *count = bpf_map_lookup_elem(&opens, &pid);
+
+	if (!count) {
+		bpf_map_update_elem(&opens, &pid, &one, BPF_NOEXIST);
+		return 0;
+	}
+
+	__sync_fetch_and_add(count, 1);
+	return 0;
+}
+
+char LICENSE[] SEC("license") = "GPL";
+```
+
+The struct on top is a map, a table that lives in the kernel. The key is a process id and the value is how many files that process has opened. The `SEC` line above the function says where to run it: at the entrance of `openat`.
+
+The function looks up the process that is opening a file right now.[^pid] If it isn't in the table yet, it goes in with a 1. If it is, one gets added, and that add is atomic, because two threads of the same process can be in here at the same moment, on two cores.
+
+The functions starting with `bpf_` are called helpers. They're kernel functions that a program is allowed to call. Anything not on the list, you can't.
+
+<OnTheWay>The counter runs inside Python's own system call, on the same core. Python waits a few nanoseconds longer and never finds out.</OnTheWay>
+
+## What does the kernel get?
+
+It doesn't get C. Clang turns the file into instructions for a processor that doesn't exist.
+
+```sh
+clang -O2 -g -target bpf -c opens.bpf.c -o opens.bpf.o
+llvm-objdump -d --no-show-raw-insn opens.bpf.o
+```
+
+```text {19}
+ 0:  call 0xe
+ 1:  r0 >>= 0x20
+ 2:  *(u32 *)(r10 - 0x4) = r0
+ 3:  r6 = 0x1
+ 4:  *(u64 *)(r10 - 0x10) = r6
+ 5:  r2 = r10
+ 6:  r2 += -0x4
+ 7:  r1 = 0x0 ll
+ 9:  call 0x1
+10:  if r0 != 0x0 goto +0x9
+11:  r2 = r10
+12:  r2 += -0x4
+13:  r3 = r10
+14:  r3 += -0x10
+15:  r1 = 0x0 ll
+17:  r4 = 0x1
+18:  call 0x2
+19:  goto +0x1
+20:  lock *(u64 *)(r0 + 0x0) += r6
+21:  r0 = 0x0
+22:  exit
+```
+
+The real work is one line, number 20. Everything else is getting there.
+
+This made-up processor is tiny. It has eleven registers of 64 bits and 512 bytes of stack. To call something, you put the arguments in `r1` to `r5` and the answer comes back in `r0`. Whatever is in `r6` to `r9` survives the call. `r10` points at the stack and you can't change it. Every instruction is eight bytes, except loading a full 64-bit number, which takes two of them.[^isa]
+
+<EightBytes>Instruction 2, byte by byte. It puts the process id on the stack, where the lookup can read it.</EightBytes>
+
+You could send the kernel real x86 code and skip all this. But then the kernel would have to prove things about x86, which is huge and strange, and then do it again for ARM. A small processor with nothing clever in it is something you can reason about. That's what it's for.
+
+## How does it know the program is safe?
+
+Let's break it and find out. Take the `if` out, so the function looks up the count and adds to it.
+
+```c {3}
+	__u64 *count = bpf_map_lookup_elem(&opens, &pid);
+
+	__sync_fetch_and_add(count, 1);
+```
+
+It compiles without a word. In a normal C program you might not notice for weeks. Then one day a process shows up that isn't in the table, the lookup returns nothing, and you write to address zero, inside the kernel.
+
+Try to load it, and this comes back (a bit shortened):
+
+```text {6-7 refused}
+0: (85) call bpf_get_current_pid_tgid#14  ; R0=scalar()
+1: (77) r0 >>= 32                         ; R0=scalar(umax=0xffffffff)
+...
+7: (85) call bpf_map_lookup_elem#1        ; R0=map_value_or_null
+8: (b7) r1 = 1                            ; R1=1
+9: (db) lock *(u64 *)(r0 +0) += r1
+R0 invalid mem access 'map_value_or_null'
+processed 9 insns (limit 1000000)
+```
+
+Refused, and it tells you why. The notes on the right are how it got there.
+
+This is the verifier. It goes through the program one instruction at a time, and for every register it keeps track of what kind of thing is in there. It can't know the value, and it doesn't need to. After the first call `r0` is a number, any number. After the shift it's a number that fits in 32 bits, and the verifier worked that out by itself. After the lookup it is `map_value_or_null`, a count or nothing. And you can't write to something that may be nothing.
+
+<Refused>The same walk, with only r0 shown. The program never runs. The kernel only keeps track of what each register can be.</Refused>
+
+Now put the `if` back. It looks like it's there for the processor, and it is, but the verifier reads it too. If `r0` is zero we go one way, otherwise the other way. So on one side `r0` is surely nothing, and on the other side it's surely a count. The "or null" is gone, and the write is fine.
+
+<TwoWays>An if splits the walk. The kernel follows one side to the end, comes back, and follows the other. On the right it knows for sure that there is a count to add to.</TwoWays>
+
+It walks both sides, 23 instructions in all, and lets the program in. The other rules work the same way. Reading a register you never set is refused. So is reading past your 512 bytes of stack, or reaching past the end of a map value.[^errors] In the picture on top, the orange squares are those 512 bytes, eight to a square, and the blue ones are counts in the map. That's all this program gets to touch, and the verifier has made sure of it for every way through before the first run.
+
+## Doesn't that take forever?
+
+It should. Every `if` can double the number of ways through. Ten of them make 1,024 ways, forty make a trillion.
+
+What saves it is that most of those ways stop being different. Say you're at instruction 80 and you've been here before, and nothing that matters from here on has changed. Then you already know how it ends, and you can turn back.
+
+You can measure this. Take a program with a row of ifs, each on a random number. In the first version nothing remembers which way an `if` went. Thirty of them cost the verifier 200 instructions. In the second version each `if` adds a different number to a sum, and the sum gets used at the end. Now every way through really is different, so every `if` doubles the work.
+
+<Doubling>Instructions the verifier walked, measured on Linux 6.18. Seventeen ifs that are remembered cost 786,430. The eighteenth goes over the limit.</Doubling>
+
+That limit is the other half of the answer. The verifier walks a million instructions and then it stops, and the answer is no.
+
+```text
+BPF program is too large. Processed 1000001 insn
+```
+
+It covers loops too. For years a program couldn't have a loop at all. Since Linux 5.3 it can, and the verifier simply goes round with it.[^loops] A loop of 100 rounds cost 1,006 instructions here and went in. A loop of 100,000 rounds was refused, and so was one that never ends, with exactly the same message. You can't tell in general whether a program will stop. You can put a meter on it.
+
+The price is that good programs get refused as well. The verifier isn't saying your code is wrong, it's saying it couldn't convince itself in time. If you write enough of this, you'll spend evenings rearranging code that was already correct until the kernel can see it too.
+
+## What runs in the end?
+
+All of that happens once, when the program is loaded. Then the bytecode is translated into real machine code for the processor you have, and that's what sits at the door of `openat`.
+
+<ToMachineCode>Three lines of the counter and what they became on this machine. r0 is always rax and r6 is always rbx.</ToMachineCode>
+
+Those eleven registers weren't picked at random. `r1` to `r5` land in the same registers that kernel functions take their arguments in, so calling a helper is just a call, with nothing to move around first.[^regs] The counter's 184 bytes of bytecode became 123 bytes of x86.
+
+And there's no guard standing next to it while it runs. The checking is done. That's why it's fast: the loop from the beginning goes from 0.74 to 0.82 microseconds a round with the counter in place. With `strace` it was 90.
+
+## How do you get the number out?
+
+Load it, ask a shell for its process id, let that same process turn into Python, and read the map.
+
+```sh
+bpftool prog loadall opens.bpf.o /sys/fs/bpf/opens autoattach
+sh -c 'echo $$; exec python3 -c "print(\"hi\")"'
+bpftool map dump name opens
+```
+
+```text
+12577
+hi
+[{ "key": 12577, "value": 53 }, ...
+```
+
+53: four for the shell, 49 for Python. The program stays loaded for as long as something holds on to it, and here that something is a file under `/sys/fs/bpf`. Delete the file and the counter is gone. No restart, no module to unload.
+
+You don't have to write C for this either. `bpftrace` builds nearly the same program from one line:
+
+```sh
+bpftrace -e 'tracepoint:syscalls:sys_enter_openat { @[comm] = count(); }'
+```
+
+It says 49 for `python3` as well.
+
+## Where does it break?
+
+The kernel promises that your program won't hurt it. It never said the program is right. Ours is wrong in at least three ways, and it loaded without a complaint.
+
+The table has room for 1,024 processes and nothing ever leaves it. Start 1,100 short ones and the next Python isn't counted at all. The kernel did return an error for that. We threw it away.
+
+<FullTable>One square is one process. Nothing removes a process that has finished, so the table fills up and stays full.</FullTable>
+
+Process ids get used again. A new process can pick up the number of one that finished long ago, and its count along with it.
+
+And we're only watching one door. There is a newer call, `openat2`, that also opens files. A program that opened 1,000 files that way was counted as 4, and those four were for starting up. If this were a security tool, you'd have just walked past it.
+
+Then there's the verifier itself. In Linux 6.12 it's one file of about 22,500 lines, and it has had bugs like everything else. In 2021 it turned out that it lost track of what a register could hold after some 32-bit AND, OR and XOR operations. A program it had approved could then read and write outside its own memory, inside the kernel.[^cve] That's one reason a normal user usually can't load a program any more. You need to be root, or have been given that right.[^unprivileged]
+
+None of this stops at counting files. The same walk is done for a program that sits in the network driver and throws packets away before the kernel has built anything around them. It's done for one that sits on a security check, where the number it returns decides whether the thing is allowed to happen.[^lsm] The place changes and the answer means something else, but it's the same eleven registers, and the same question about what's in `r0`.
+
+[^machine]: A small cloud machine with 4 cores, Ubuntu and Linux 6.18. Every number and every message in this post comes from it. The timings are the best of several runs. Yours will be different, and so will your 49.
+[^bpf]: Steven McCanne and Van Jacobson, "The BSD Packet Filter", USENIX, 1993. The kernel's [page on socket filters](https://docs.kernel.org/networking/filter.html) describes this older kind and still uses `tcpdump` as its example.
+[^pid]: The helper packs two numbers into one: the process in the upper 32 bits and the thread in the lower 32. The shift keeps the process.
+[^isa]: The whole [instruction set](https://docs.kernel.org/bpf/standardization/instruction-set.html) fits on one page, a long one. Number 7 and 15 in the list are the double ones, which is why 8 and 16 are missing.
+[^errors]: The [verifier's own documentation](https://docs.kernel.org/bpf/verifier.html) has a list of small broken programs with the message each one gets. This one is in it.
+[^loops]: LWN explained [how loops got in](https://lwn.net/Articles/794934/). The limit went from 4,096 to a million just before that, in 5.2. For long loops there's a helper, `bpf_loop`, that calls a function of yours up to 8,388,608 times.
+[^regs]: The kernel docs tell this story in [classic BPF vs eBPF](https://docs.kernel.org/bpf/classic_vs_extended.html).
+[^cve]: [CVE-2021-3490](https://www.openwall.com/lists/oss-security/2021/05/11/11), found by Manfred Paul.
+[^unprivileged]: The switch is [`unprivileged_bpf_disabled`](https://docs.kernel.org/admin-guide/sysctl/kernel.html#unprivileged-bpf-disabled), and the kernel's default is off for normal users.
+[^lsm]: The first is called XDP. The second is [BPF LSM](https://docs.kernel.org/bpf/prog_lsm.html).

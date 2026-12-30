@@ -1,7 +1,7 @@
 ---
 title: The Adjacent Possible
 date: 2025-04-19
-category: rabbit-holes, track
+tags: rabbit-holes, track
 description: The Slow Hunch in the Background
 ---
 

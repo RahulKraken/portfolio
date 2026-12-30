@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Heading } from "@/lib/post-layout";
 import { scrollToElement } from "./scroll";
+
+/** The id of the article itself, so the first line of the contents is where a post begins. */
+const TOP = "top";
 
 /**
  * Stays at the left, with one dot that slides to the section being read.
  * Without room for that, it folds above the text.
  */
-export function Contents({ headings }: { headings: Heading[] }) {
+export function Contents({ headings: sections }: { headings: Heading[] }) {
+  const headings = useMemo(() => [{ id: TOP, text: "Introduction" }, ...sections], [sections]);
   const nav = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState<string>();
   const [dot, setDot] = useState(0);

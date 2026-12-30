@@ -91,6 +91,15 @@ export function postLayout({ headings }: { headings: Heading[] }) {
         const names = Array.isArray(properties.className) ? properties.className : [];
         const language = names.map(String).find((name) => name.startsWith("language-"));
         if (language) parent.properties.dataLanguage = language.slice("language-".length);
+
+        // ```c {4-5} puts a pale band behind lines 4 and 5, and {4 refused} makes it red.
+        const meta = (element.data as { meta?: string } | undefined)?.meta ?? "";
+        const mark = /\{(\d+)(?:-(\d+))?(?: (\w+))?\}/.exec(meta);
+        if (mark) {
+          const from = Number(mark[1]);
+          parent.properties.dataMark = mark[3] ?? "";
+          parent.properties.style = `--from:${from - 1};--lines:${Number(mark[2] ?? from) - from + 1}`;
+        }
       }
     });
   };

@@ -1,7 +1,7 @@
 ---
 title: Becoming a master debugger
 date: 2025-05-03
-category: software
+tags: software
 description: There are no black boxes
 ---
 

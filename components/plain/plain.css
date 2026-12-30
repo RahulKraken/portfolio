@@ -1,5 +1,6 @@
-/* The plain pages: white, near-black text, ordinary blue links. Everything is scoped to .plain,
-   so the room and /ride keep their own styles.
+/* The plain pages: white, near-black text, ordinary blue links. On the blog the page itself is only
+   ink and grey, links included, and colour is kept for the pictures and the code. Everything is
+   scoped to .plain, so the room and /ride keep their own styles.
 
    Type: Newsreader for what you read, Libre Franklin for everything around it. Reading text is
    19px on 29px lines, in a column of about 70 characters. */
@@ -13,7 +14,10 @@ body:has(.plain) {
   --plain-soft: #6a6a6a;
   --plain-link: #0b57c4;
   --plain-rule: #e6e6e6;
-  --plain-block: #f5f5f5;
+  --plain-block: #f5f5f4;
+  --plain-orange: #d9620b;
+  --plain-blue: #1777ba;
+  --plain-red: #d43722;
   --plain-sans: var(--font-plain-sans), "Franklin Gothic", Arial, sans-serif;
   --plain-serif: var(--font-plain-serif), Georgia, serif;
   --plain-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -77,10 +81,11 @@ body:has(.plain) {
 
 .plain nav a {
   padding-block: 10px;
+  color: inherit;
 }
 
-.plain nav a[aria-current] {
-  color: inherit;
+.plain header nav a[aria-current] {
+  color: var(--plain-soft);
 }
 
 /* Front page */
@@ -134,48 +139,48 @@ body:has(.plain) {
   padding-block: 3px;
 }
 
-/* Blog index */
-.plain-categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 20px;
-  margin: 6px 0 0;
-  padding: 0;
+/* Blog index: one narrow column in the middle */
+.plain-blog {
+  max-width: 660px;
+  margin-inline: auto;
+}
+
+.plain-filter {
+  margin-top: 4px;
   color: var(--plain-soft);
-  list-style: none;
+  font-size: 15px;
 }
 
-.plain-categories li {
-  padding-block: 5px;
+.plain-filter a {
+  margin-left: 14px;
 }
 
-.plain-categories a[aria-current] {
-  color: var(--plain-ink);
+.plain :is(.plain-filter, .plain-tags, .plain-posts) a {
+  color: inherit;
 }
 
 .plain-posts {
-  max-width: 700px;
-  margin: 22px 0 0;
+  margin: 20px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.plain-posts > li {
+.plain-posts li {
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr);
   gap: 0 26px;
   align-items: baseline;
-  padding-block: 22px;
+  padding-block: 21px;
 }
 
-.plain-posts > li + li {
-  border-top: 1px solid var(--plain-rule);
+.plain-posts li + li {
+  border-top: 1px solid #efefef;
 }
 
-.plain-posts time,
-.plain-posts p {
+.plain :is(.plain-posts, .plain-post-top) time,
+.plain-tags {
   color: var(--plain-soft);
-  font-size: 15px;
+  font: 15px/1.5 var(--plain-sans);
 }
 
 .plain time,
@@ -186,29 +191,20 @@ body:has(.plain) {
 }
 
 .plain-posts h2 {
-  font: 400 20px/1.35 var(--plain-serif);
+  font: 400 19px/1.35 var(--plain-serif);
   text-wrap: balance;
 }
 
-.plain-posts .plain-subtitle {
+.plain-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
   margin-top: 3px;
-  color: var(--plain-ink);
-  font: 17px/1.45 var(--plain-serif);
-  text-wrap: pretty;
 }
 
-.plain-posts .plain-subtitle + p {
-  margin-top: 4px;
-}
-
-.plain-posts ol {
-  margin: 10px 0 0;
-  padding-left: 1.3em;
-  font: 18px/1.4 var(--plain-serif);
-}
-
-.plain-posts ol li {
-  padding-block: 5px;
+.plain-post-top .plain-tags {
+  justify-content: center;
+  margin-top: 0;
 }
 
 /* List 100 */
@@ -280,6 +276,20 @@ body:has(.plain) {
 }
 
 /* A post: contents at the left, one column of text, side notes at the right. */
+.plain-post a {
+  color: inherit;
+}
+
+.plain :is(.plain-post-body, .plain-note) :is(p, li, figcaption, small) a {
+  color: #5c5c5c;
+  text-decoration: underline;
+  text-decoration-color: #c9c9c9;
+}
+
+.plain :is(.plain-post-body, .plain-note) :is(p, li, figcaption, small) a:hover {
+  text-decoration-color: currentColor;
+}
+
 .plain-post {
   --text: 640px;
   counter-reset: figure;
@@ -294,22 +304,18 @@ body:has(.plain) {
 }
 
 .plain-post-top {
+  max-width: 760px;
   margin-bottom: 48px;
   text-align: center;
 }
 
 .plain-post-top h1 {
   margin-bottom: 14px;
-  font-size: 36px;
-  font-weight: 500;
-  line-height: 1.18;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.22;
   letter-spacing: -0.008em;
   text-wrap: balance;
-}
-
-.plain-post-top p {
-  color: var(--plain-soft);
-  font: 15px/1.5 var(--plain-sans);
 }
 
 .plain-post-top .plain-subtitle {
@@ -318,11 +324,13 @@ body:has(.plain) {
   text-wrap: balance;
 }
 
-.plain-post-top p:first-child {
-  margin-bottom: 10px;
+.plain-post-top img {
+  margin: 44px auto 0;
 }
 
-.plain-post-top img {
+.plain-post-top figure {
+  position: relative;
+  max-width: 760px;
   margin: 44px auto 0;
 }
 
@@ -399,7 +407,7 @@ body:has(.plain) {
 }
 
 .plain-post-body > figure {
-  margin: 40px 0;
+  margin: 52px 0;
 }
 
 .plain-post-body figure > :is(img, svg) {
@@ -408,14 +416,15 @@ body:has(.plain) {
 
 .plain-post-body figcaption {
   counter-increment: figure;
-  margin-top: 14px;
+  margin-top: 26px;
   color: var(--plain-soft);
-  font: 15px/1.5 var(--plain-sans);
+  font: 14px/1.5 var(--plain-sans);
 }
 
 .plain-post-body figcaption::before {
-  content: "Figure " counter(figure) ". ";
+  content: "Figure " counter(figure) ": ";
   color: var(--plain-ink);
+  font-weight: 500;
 }
 
 /* Code is set smaller so its letters come out the same height as the text around it. */
@@ -432,29 +441,65 @@ body:has(.plain) {
 }
 
 .plain-post-body > pre {
+  position: relative;
+  isolation: isolate;
   overflow-x: auto;
   margin-block: 28px;
-  padding: 14px 18px 16px;
+  padding: 12px 18px 16px;
   border-radius: 6px;
   background: var(--plain-block);
-  font-size: 14.5px;
-  line-height: 1.55;
+  font-size: 14px;
+  line-height: 22px;
+  tab-size: 4;
 }
 
-.plain-post pre[data-language]::before {
+.plain-post pre[data-language="text"] {
+  padding-top: 16px;
+}
+
+.plain-post pre[data-language]:not([data-language="text"])::before {
   content: attr(data-language);
   display: block;
-  margin-bottom: 8px;
+  height: 26px;
   color: var(--plain-soft);
-  font: 13px/1.4 var(--plain-sans);
+  font: 13px/18px var(--plain-sans);
+}
+
+/* A band behind the lines a post asks for. */
+.plain-post pre[data-mark]::after {
+  position: absolute;
+  z-index: -1;
+  top: calc(38px + var(--from) * 22px);
+  left: 0;
+  width: 100%;
+  height: calc(var(--lines) * 22px);
+  background: #e8e8e6;
+  content: "";
+}
+
+.plain-post pre[data-language="text"]::after {
+  top: calc(16px + var(--from) * 22px);
+}
+
+.plain-post pre[data-mark="refused"]::after {
+  background: #fbdcd6;
 }
 
 .plain-post .hljs-comment {
-  color: var(--plain-soft);
+  color: #757575;
 }
 
-.plain-post :is(.hljs-keyword, .hljs-type, .hljs-built_in) {
-  font-weight: 600;
+.plain-post :is(.hljs-keyword, .hljs-type, .hljs-built_in, .hljs-meta) {
+  color: #1f6699;
+}
+
+.plain-post .hljs-meta .hljs-string,
+.plain-post .hljs-string {
+  color: #54762a;
+}
+
+.plain-post :is(.hljs-number, .hljs-literal) {
+  color: #b5331f;
 }
 
 .plain-post-body > .katex {
@@ -490,8 +535,8 @@ body:has(.plain) {
   padding: 0 1px;
   border: 0;
   background: none;
-  color: var(--plain-link);
-  font: 500 12px/0 var(--plain-sans);
+  color: inherit;
+  font: 11.5px/0 var(--plain-sans);
   vertical-align: 0.55em;
   cursor: pointer;
 }
@@ -524,7 +569,7 @@ body:has(.plain) {
 }
 
 .plain-note sup {
-  font: 500 11px/0 var(--plain-sans);
+  font: 11px/0 var(--plain-sans);
   vertical-align: 0.5em;
 }
 
@@ -541,14 +586,14 @@ body:has(.plain) {
 }
 
 .plain-post a[href^="#part-"][data-lit] {
-  color: var(--plain-link);
+  text-decoration-color: currentColor;
 }
 
 .plain-post svg:has([data-lit]) :is([id^="part-"], [data-part]):not([data-lit]) {
   opacity: 0.25;
 }
 
-/* Drawings that move. One colour besides ink, for the thing to follow. */
+/* Drawings that move: ink and grey, and a colour only on the thing to follow. */
 .plain-moving svg {
   width: 100%;
   overflow: visible;
@@ -600,30 +645,125 @@ body:has(.plain) {
   opacity: 1;
 }
 
+.plain-moving .orange {
+  color: var(--plain-orange);
+}
+
+.plain-moving .blue {
+  color: var(--plain-blue);
+}
+
+.plain-moving .red {
+  color: var(--plain-red);
+}
+
+.plain-moving :is(.box, .paper, .event, .cells, .pointer, .wire, .walked) {
+  fill: #fff;
+  stroke: #cfcfcf;
+  stroke-width: 1;
+}
+
+.plain-moving .cells {
+  fill: none;
+  stroke: #e2e2e2;
+}
+
+.plain-moving :is(.wire, .walked) {
+  fill: none;
+}
+
+.plain-moving :is(.orange, .blue, .red) > :is(.box, .paper) {
+  stroke: currentColor;
+  stroke-opacity: 0.55;
+}
+
+.plain-moving .event {
+  stroke: #8a8a8a;
+}
+
+.plain-moving .walked {
+  stroke: var(--plain-ink);
+  stroke-width: 1.8;
+}
+
+.plain-moving .pointer {
+  fill: none;
+  stroke: var(--plain-ink);
+  stroke-width: 2;
+}
+
+.plain-moving .edged {
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-opacity: 0.6;
+}
+
+.plain-moving :is(.word, .number) {
+  font: 17px var(--plain-serif);
+}
+
+.plain-moving .note {
+  fill: var(--plain-soft);
+  font: italic 15px var(--plain-serif);
+}
+
+.plain-moving .code {
+  font-size: 13.5px;
+}
+
+.plain-moving .code.large {
+  font-size: 16px;
+}
+
+.plain-moving .soft {
+  fill: var(--plain-soft);
+}
+
+.plain-moving .strong {
+  fill: currentColor;
+}
+
+.plain-moving .narrow {
+  display: none;
+}
+
 .plain-moving button {
   position: relative;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--plain-link);
+  color: #8a8a8a;
   font: inherit;
   cursor: pointer;
+}
+
+.plain-moving button:hover {
+  color: var(--plain-ink);
+}
+
+/* Under a title there is no caption, so the button waits below the corner. */
+.plain-moving > button {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  font: 14px/1.5 var(--plain-sans);
+}
+
+@media (hover: hover) {
+  .plain-moving > button:not(:focus-visible) {
+    opacity: 0;
+    transition: opacity var(--plain-move);
+  }
+
+  .plain-moving:hover > button {
+    opacity: 1;
+  }
 }
 
 .plain-moving button::after {
   position: absolute;
   inset: -12px -10px;
   content: "";
-}
-
-/* A place kept for words that are still to come */
-.plain-post-body > .plain-gap {
-  padding: 26px 20px;
-  border: 1px dashed #c4c4c4;
-  border-radius: 4px;
-  color: var(--plain-soft);
-  font: 15px/1.5 var(--plain-sans);
-  text-align: center;
 }
 
 /* Contents */
@@ -657,27 +797,6 @@ body:has(.plain) {
 
 .plain .plain-contents a[aria-current] {
   color: var(--plain-ink);
-}
-
-/* Other parts of a series */
-.plain .plain-parts {
-  display: block;
-  margin-top: 64px;
-  padding-top: 24px;
-  border-top: 1px solid var(--plain-rule);
-}
-
-.plain .plain-parts h2 {
-  font-size: 20px;
-}
-
-.plain-parts ol {
-  margin: 10px 0 0;
-  padding-left: 1.3em;
-}
-
-.plain .plain-parts a {
-  padding-block: 0;
 }
 
 /* The posts on either side */
@@ -746,7 +865,11 @@ body:has(.plain) {
     margin-inline: calc((100% - 1232px) / 2);
   }
 
-  .plain-post-top,
+  .plain-post-top {
+    grid-column: 1 / -1;
+    width: 760px;
+  }
+
   .plain-post-body {
     grid-column: 2;
     width: 100%;
@@ -810,7 +933,7 @@ body:has(.plain) {
     left: -46px;
     width: 38px;
     height: 1px;
-    background: var(--plain-link);
+    background: #9a9a9a;
     content: "";
     transform: scaleX(0);
     transform-origin: left;
@@ -842,7 +965,7 @@ body:has(.plain) {
     width: 190px;
   }
 
-  .plain-posts > li {
+  .plain-posts li {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 2px;
   }
@@ -874,8 +997,16 @@ body:has(.plain) {
     font-size: 20px;
   }
 
-  /* Drawings shrink to half on a phone, so their words grow to stay readable. */
-  .plain-moving text {
+  .plain-moving .wide {
+    display: none;
+  }
+
+  .plain-moving .narrow {
+    display: block;
+  }
+
+  /* A drawing without a layout for phones shrinks to half, so its words grow to stay readable. */
+  .plain-moving svg:not(.narrow) text {
     font-size: 24px;
   }
 

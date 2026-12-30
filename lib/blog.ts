@@ -1,18 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-/** Add a category by adding a line here. Order is the order on the blog page. */
-export const categories = [
-  { slug: "software", name: "Software" },
-  { slug: "rabbit-holes", name: "Rabbit holes" },
-  { slug: "electronics", name: "Electronics" },
-  { slug: "track", name: "Track" },
-  { slug: "music", name: "Music" },
-  { slug: "physics", name: "Physics" },
-] as const;
-
-export type Category = (typeof categories)[number];
-
 export type Post = {
   slug: string;
   title: string;
@@ -22,9 +10,9 @@ export type Post = {
   /** Picture under the title, like /blog/picture.png, and the words that describe it. */
   image?: string;
   imageAlt?: string;
-  categories: Category[];
-  series?: string;
-  part?: number;
+  /** Or a drawing under the title, by its name in lib/render-post.ts. */
+  picture?: string;
+  tags: string[];
   /** Shows in previews only. */
   draft: boolean;
   /** `_name.mdx`: opens at its own address in previews, never listed, never live. */
@@ -32,8 +20,6 @@ export type Post = {
   format: "md" | "mdx";
   body: string;
 };
-
-export type Series = { name: string; date: string; parts: Post[] };
 
 const folder = path.join(process.cwd(), "content/blog");
 
@@ -47,7 +33,7 @@ function parse(file: string): Post {
 
   const text = readFileSync(path.join(folder, file), "utf8").replace(/\r\n/g, "\n");
   const match = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(text);
-  if (!match) return fail("start the file with title, date and category between two --- lines");
+  if (!match) return fail("start the file with title, date and tags between two --- lines");
 
   const fields: Record<string, string> = {};
   for (const line of match[1].split("\n")) {
@@ -63,34 +49,21 @@ function parse(file: string): Post {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.date ?? "") || Number.isNaN(Date.parse(fields.date)))
     fail("date has to look like 2027-01-31");
 
-  const names = (fields.category ?? "")
+  const tags = (fields.tags ?? "")
     .split(",")
-    .map((name) => name.trim())
+    .map((tag) => tag.trim())
     .filter(Boolean);
-  if (!names.length) fail("category is missing");
-
-  // A gap is a place still waiting for Rahul's words, so a post with one can't go live.
-  if (/<Gap\b/.test(text) && fields.draft !== "true")
-    fail("fill every <Gap /> before taking draft: true off");
-
-  const part = fields.part ? Number(fields.part) : undefined;
-  if (fields.series && !(part && Number.isInteger(part) && part > 0))
-    fail("a post in a series needs a part number, like part: 1");
+  if (!tags.length) fail("tags is missing");
 
   return {
     slug: file.replace(/\.mdx?$/, ""),
-    title: fields.title,
+    title: fields.title.replaceAll("'", "’"),
     date: fields.date,
     description: fields.description || undefined,
     image: fields.image || undefined,
     imageAlt: fields.imageAlt || undefined,
-    categories: names.map(
-      (name) =>
-        categories.find((c) => c.name.toLowerCase() === name.toLowerCase() || c.slug === name) ??
-        fail(`"${name}" is not in the category list in lib/blog.ts`),
-    ),
-    series: fields.series || undefined,
-    part,
+    picture: fields.picture || undefined,
+    tags,
     draft: fields.draft === "true",
     unlisted: file.startsWith("_"),
     format: file.endsWith(".mdx") ? "mdx" : "md",
@@ -107,38 +80,20 @@ export function allPosts(): Post[] {
     .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
 }
 
-export function listedPosts(category?: string): Post[] {
-  return allPosts().filter(
-    (post) => !post.unlisted && (!category || post.categories.some((c) => c.slug === category)),
-  );
+export function listedPosts(tag?: string): Post[] {
+  return allPosts().filter((post) => !post.unlisted && (!tag || post.tags.includes(tag)));
 }
 
-/** The single posts written just before and just after this one. A series lists its own parts. */
+export const allTags = () => [...new Set(listedPosts().flatMap((post) => post.tags))];
+
+/** "rabbit-holes" in a post and in an address, "rabbit holes" on the page. */
+export const tagName = (tag: string) => tag.replaceAll("-", " ");
+
+/** The posts written just before and just after this one. */
 export function neighbours(slug: string): { older?: Post; newer?: Post } {
-  const posts = listedPosts().filter((post) => !post.series);
+  const posts = listedPosts();
   const at = posts.findIndex((post) => post.slug === slug);
   return at < 0 ? {} : { older: posts[at + 1], newer: posts[at - 1] };
-}
-
-export function seriesParts(name: string, posts = listedPosts()): Post[] {
-  return posts.filter((post) => post.series === name).sort((a, b) => (a.part ?? 0) - (b.part ?? 0));
-}
-
-/** One line per single post and one group per series, placed by its newest part. */
-export function blogEntries(posts: Post[]): (Post | Series)[] {
-  const seen = new Set<string>();
-  return posts.flatMap((post): (Post | Series)[] => {
-    if (!post.series) return [post];
-    if (seen.has(post.series)) return [];
-    seen.add(post.series);
-    return [
-      {
-        name: post.series,
-        date: post.date,
-        parts: seriesParts(post.series, posts),
-      },
-    ];
-  });
 }
 
 export function formatDate(date: string) {

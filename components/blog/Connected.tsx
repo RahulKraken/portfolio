@@ -37,7 +37,9 @@ export function Connected({ children }: { children: React.ReactNode }) {
         const link = (event.target as Element).closest('a[href^="#part-"]');
         if (!link) return;
         event.preventDefault();
-        scrollToElement(document.getElementById(key(link)), "nearest");
+        const name = key(link);
+        const part = root.current?.querySelector(`[id="${name}"], svg [data-part="${name}"]`);
+        scrollToElement(part ?? null, "nearest");
       }}
     >
       {children}
