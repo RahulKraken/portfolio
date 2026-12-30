@@ -8,15 +8,10 @@ import remarkMath from "remark-math";
 import remarkSmartypants from "remark-smartypants";
 import { Figure } from "@/components/blog/Figure";
 import * as bikeFigures from "@/components/blog/BikeFigures";
-import * as clusterFigures from "@/components/blog/ClusterFigures";
-import * as ebpfFigures from "@/components/blog/EbpfFigures";
 import * as flinkFigures from "@/components/blog/FlinkFigures";
-import * as hearingFigures from "@/components/blog/HearingFigures";
-import * as inferenceFigures from "@/components/blog/InferenceFigures";
 import * as kernelFigures from "@/components/blog/KernelFigures";
 import * as mapReduceFigures from "@/components/blog/MapReduceFigures";
 import * as modelFigures from "@/components/blog/ModelFigures";
-import * as musicFigures from "@/components/blog/MusicFigures";
 import * as noteFigures from "@/components/blog/NoteFigures";
 import * as sparkFigures from "@/components/blog/SparkFigures";
 import { Photo } from "@/components/blog/Photo";
@@ -55,15 +50,10 @@ export async function renderPost(post: Post) {
       components: {
         Figure,
         ...bikeFigures,
-        ...clusterFigures,
-        ...ebpfFigures,
         ...flinkFigures,
-        ...hearingFigures,
-        ...inferenceFigures,
         ...kernelFigures,
         ...mapReduceFigures,
         ...modelFigures,
-        ...musicFigures,
         ...noteFigures,
         ...sparkFigures,
         img: opensWith,

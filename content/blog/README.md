@@ -51,7 +51,8 @@ arrows, angles, axes. Never a person or a thing you could name with the caption 
   colour through a whole post.
 - `KernelFigures.tsx` is the one to copy from. Every drawing has a second layout for phones.
 
-The cluster, inference, hearing and music drawings are older than these rules and wait for their posts.
+`ClusterFigures`, `EbpfFigures`, `HearingFigures`, `InferenceFigures` and `MusicFigures` are older than these rules. No post uses
+them any more.
 
 Things move with `ease` and `between` from `draw.tsx`: from rest, up to speed, slowly to a stop, never past their place.
 What goes from one page to the next takes a curved way, see `Shared.tsx`.

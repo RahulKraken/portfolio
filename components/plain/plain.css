@@ -711,8 +711,8 @@ body:has(.plain) {
 /* Folded away until it is asked for. The row grows, so what is below moves with it. */
 .plain-fold {
   display: grid;
-  /* from 0 to 1, see fold.ts */
-  grid-template-rows: calc(var(--open, 0) * 1fr);
+  /* fold.ts writes a value between 0fr and 1fr, because browsers don't calculate with fr */
+  grid-template-rows: 0fr;
   opacity: var(--open, 0);
   visibility: hidden;
 }

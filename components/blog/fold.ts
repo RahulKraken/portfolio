@@ -12,6 +12,7 @@ export function fold(element: HTMLElement | null, open: boolean, button?: HTMLEl
   if (!motion) {
     motion = follow(open ? 0 : 1, weights.middle, (at) => {
       element.style.setProperty("--open", String(at));
+      element.style.gridTemplateRows = `${at}fr`;
       button?.style.setProperty("--open", String(at));
       element.style.visibility = at ? "visible" : "hidden";
     });
