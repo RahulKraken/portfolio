@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12-30 — One way of moving
+
+**Decision:** every page change, fold, picture and drawing moves with the curve and three lengths in `app/motion.css`. A `template.tsx` per level wraps pages in `PageFade`; `PageMotion` gives the browser’s Back and Forward the same movement and returns to the line you left. Drawings are painted straight into their svg by `components/blog/paint.ts`, not by React: sixty React updates a second cut page transitions short. Each drawing has to ease in and out of its loop, with nothing visible that jumps between two frames.
+
+**Options considered:** an animation library; the browser’s own scroll restoration, which can’t wait for the old page’s picture.
+
+**Chosen and why:** Rahul asked that no click and no change goes without animation, and that it looks natural and not jittery. Measured in Chrome on his Mac: drawings at 120 frames a second with none late, page changes with at most one frame over 20 ms outside the 3D room.
+
 ## 2026-12-30 — Whole posts in one flat list
 
 **Decision:** `/blog` is one flat list, newest first, with small grey tags. Series, numbered parts and category sections are gone, and so are the 18 posts that held only drawings and gaps; their drawings stay for later. A post joins the list when it reads from start to finish. The first is `kernel-runs-untrusted-code`, about eBPF, still `draft: true`. The page is ink and grey, links included; colour is only in pictures and code, on the thing to follow, and keeps its meaning through a post.

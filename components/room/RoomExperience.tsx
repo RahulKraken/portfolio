@@ -234,6 +234,12 @@ function ObjectInfo({ id, children }: { id: RoomItem; children: ReactNode }) {
 export default function RoomExperience() {
   const [selected, setSelected] = useState<RoomItem | null>(null);
   const [entered, setEntered] = useState(false);
+  // Building the scene holds the browser up for a moment, so it waits until the page has faded in.
+  const [landed, setLanded] = useState(false);
+  useEffect(() => {
+    const wait = setTimeout(() => setLanded(true), 500);
+    return () => clearTimeout(wait);
+  }, []);
   const [arrived, setArrived] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [night, setNight] = useState(false);
@@ -421,22 +427,24 @@ export default function RoomExperience() {
         className="room-scene"
         aria-label="Interactive studio with a desk, two laptops, motorcycles, guitar, and coffee setup."
       >
-        <RoomScene
-          selected={selected}
-          entered={entered}
-          arrived={arrived}
-          night={night}
-          reduced={reduced}
-          onSelect={select}
-          onReady={onReady}
-          onFailure={onFailure}
-          onDismiss={dismiss}
-          onToggle={toggle}
-          onArrive={onArrive}
-          onEnter={enter}
-          screenContent={screenContent}
-          loaderGone={loaderGone}
-        />
+        {landed && (
+          <RoomScene
+            selected={selected}
+            entered={entered}
+            arrived={arrived}
+            night={night}
+            reduced={reduced}
+            onSelect={select}
+            onReady={onReady}
+            onFailure={onFailure}
+            onDismiss={dismiss}
+            onToggle={toggle}
+            onArrive={onArrive}
+            onEnter={enter}
+            screenContent={screenContent}
+            loaderGone={loaderGone}
+          />
+        )}
       </div>
       <StudioLoader ready={ready} onGone={onLoaderGone} />
       {entered && !computer && (
