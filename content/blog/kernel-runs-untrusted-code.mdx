@@ -29,7 +29,7 @@ There's a lazier option. Let the kernel send a message for every open, and count
 
 <CopyOrCount>Every square is one file being opened. On top, each one is sent out to your program. Below, they are counted in the kernel and only the number comes out.</CopyOrCount>
 
-For 49 opens nobody cares. For every packet on a network card you care a lot, and that's where this whole thing started. In 1993 two people at Berkeley Lab gave the kernel a way to run a tiny filter on each packet, so only the ones you asked for had to be copied out.[^bpf] When you type `tcpdump port 22`, that `port 22` is still turned into a little program and handed to the kernel.
+For 49 opens nobody cares. For every packet on a network card you care a lot, and that's where this whole thing started. In 1993 two people at Berkeley Lab gave BSD, another Unix, a way to run a tiny filter on each packet inside the kernel, so only the ones you asked for had to be copied out. Linux took the idea over later.[^bpf] When you type `tcpdump port 22` today, that `port 22` is still turned into a little program and handed to the kernel.
 
 That was BPF, the Berkeley Packet Filter. The e is for extended. The new one has more registers, memory that stays between runs, and many more places to run than a socket. Packets are only one of the things it does now, but the name stuck.
 
@@ -211,11 +211,13 @@ It says 49 for `python3` as well.
 
 ## Where does it break?
 
-The kernel promises that your program won't hurt it. It never said the program is right. Ours is wrong in at least three ways, and it loaded without a complaint.
+The kernel promises that your program won't hurt it. It never said the program is right. Ours is wrong in at least four ways, and it loaded without a complaint.
 
 The table has room for 1,024 processes and nothing ever leaves it. Start 1,100 short ones and the next Python isn't counted at all. The kernel did return an error for that. We threw it away.
 
 <FullTable>One square is one process. Nothing removes a process that has finished, so the table fills up and stays full.</FullTable>
+
+Then there's the `if` we were so careful about. Two threads of a brand new process can both look, and both find nothing. Both try to put in a 1, `BPF_NOEXIST` lets only the first one succeed, and the other open is lost. A small program that opens four files from four threads at the same moment should always say 4. In 500 runs it said 4 only 42 times, and 325 times it said 1. The fix is to look again when the update fails, and add to what the other thread put there.
 
 Process ids get used again. A new process can pick up the number of one that finished long ago, and its count along with it.
 
