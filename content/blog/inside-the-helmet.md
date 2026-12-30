@@ -19,7 +19,7 @@ Half an hour later I peeled back into the pits shaking—not from fear but from 
 
 We followed them out for lead‑follow laps, neon bibs fluttering behind. Their lines carved geometry I’d never seen: late apex into C1, square‑off C2 so the bike could stand up early, eyes already hunting C3 before C2’s kerb even entered peripheral vision. By lunch my quads burned, forearms pumped, my brain fizzed, yet the Duke felt lighter—like someone had greased the space between thought and action.  So *that’s* what grip feels like.  So *that’s* what acceleration feels like when you let the throttle arc open. My knees wobbled, yet my mind was still lapping flat‑out, replaying every corner, every little wiggle, every mistake. I watched the fast guys—how they floated, almost casual, head unmoving as if their necks were welded to the horizon. The real quick ones weren’t the chest‑thumping heroes; they were monks in leather robes, executing a ballet of millimetres and milliseconds.
 
-![](https://substackcdn.com/image/fetch/w_1100,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6bd9aea9-fa6f-47da-9e8c-73e54635634e_2048x1024.jpeg)
+![Two riders close together in a corner, a KTM in front](https://substackcdn.com/image/fetch/w_1100,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6bd9aea9-fa6f-47da-9e8c-73e54635634e_2048x1024.jpeg)
 
 The day ran in heat‑soaked loops: ride, debrief, hydrate, ride again. I stopped thinking of speed as danger and started tasting its nuance — how rolling the throttle half a hair earlier could lift the front just enough to straighten the bike, how relaxing my inside arm let the chassis breathe, how letting go of the brakes earlier made it easier to flow through the corner. Most amazingly, to *trust* the tyres — trust, my achilies heel. The track was no longer a monster; it was a conversation. Every lap it spoke in vibrations and tyre squeal, and every lap I learned a few more words of its language.
 
@@ -37,7 +37,7 @@ I went to Chennai alone. I came back in love… not just with speed or with moto
 
 A month later I returned, still on the luminous orange Duke. The marshals recognised the spiky trellis frame and waved me through; I felt like I’d earned a secret handshake. This time I wasn’t surviving — I was *courting* speed. I explored gears I’d never dared to hold, let the rev‑needle flirt with the redline, and found a rhythm that felt less like dancing and more like breathing.
 
-![](https://substackcdn.com/image/fetch/w_1100,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F3e519ad9-239a-4ed0-8f34-6420dd12042a_3969x2647.jpeg)
+![A rider on a KTM with orange wheels, tucked in along a straight](https://substackcdn.com/image/fetch/w_1100,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F3e519ad9-239a-4ed0-8f34-6420dd12042a_3969x2647.jpeg)
 
 Turn‑in points sharpened into HD clarity. That patch of darker asphalt before C6? Perfect brake marker. The faded sponsor banner after the bridge? Roll the throttle there, the rear will settle. With every lap I added a brushstroke to a private painting only I could see.
 
@@ -61,11 +61,11 @@ That night I didn’t sleep. Images of the fall played on loop, but between the 
 
 Six months later, a raucous **Aprilia** rolled out of the van wearing factory‑fresh plastics and virgin TVS tyres — my wallet lighter again, my ego still tender. The parallel‑twin’s growl felt foreign and exciting, like meeting a pen‑pal in person. I clipped the visor down and felt the pulse in my throat — terrified to lean into the corner. First lap out was slow, almost ceremonial, like greeting an old friend after a fight — but on different terms.
 
-![](https://substackcdn.com/image/fetch/w_1100,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F53176e0f-815a-4559-ae2f-bde5d234a9bb_2227x1485.jpeg)
+![A rider on a black and red Aprilia, seen from the side](https://substackcdn.com/image/fetch/w_1100,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F53176e0f-815a-4559-ae2f-bde5d234a9bb_2227x1485.jpeg)
 
 Second session I let the throttle open a little wider. The Aprilia responded like a dog happy to see its owner — no grudges, only shared purpose. By session three I was back to the pace I’d crashed at months earlier, but this time I listened harder. The tyres spoke in faint vibrations; the chassis hummed a secret scale. Every corner was still a leap of faith, but now the faith was mutual.
 
-![](https://substackcdn.com/image/fetch/w_1100,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F9ba6830a-b0d0-46e0-917a-9d163d3126fa_6000x4000.jpeg)
+![The Aprilia crossing two white lines in front of the grandstand](https://substackcdn.com/image/fetch/w_1100,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F9ba6830a-b0d0-46e0-917a-9d163d3126fa_6000x4000.jpeg)
 
 At day’s end I packed up with lap times barely better than the Duke’s best, yet I felt richer. The stopwatch can’t measure resilience, or the weightless moment when you trust the front again and it trusts you back.
 
@@ -75,7 +75,7 @@ People ask why I keep going when I’ve tasted gravel and hospital disinfectant.
 
 If my first ride to Chennai was chapter one, and the crash was chapter dark‑and‑stormy, then everything from here is sequel. I don’t know the plot twists ahead — new circuits, faster bikes, maybe more scars — but I know the theme: show up scared, listen hard, and keep writing the love story until the pages run out of ink.
 
-![](https://substackcdn.com/image/fetch/w_1100,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fdd3ca423-b754-4dce-97b8-9463c15f94eb_2228x1485.jpeg)
+![The Aprilia leaned over in a corner, seen from the front](https://substackcdn.com/image/fetch/w_1100,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fdd3ca423-b754-4dce-97b8-9463c15f94eb_2228x1485.jpeg)
 
 If you’ve read this far, consider it your grid flag. Whatever your track is — canvas, codebase, classroom, kitchen — zip the suit, thumb the starter, and roll out. The visor will click shut, the world will narrow, and you’ll hear the sweetest sound on Earth: your own heartbeat syncing with the rhythm of something bigger.
 
@@ -85,7 +85,7 @@ When people ask *why* the track feels like scripture to me, I find myself reachi
 
 Pierson recounts carving through Pennsylvania’s Laurel Highlands at dusk, the road ribboning between barns and creeks. She stops for fuel, removes her gloves, and realises the tremor in her fingers isn’t fear; it’s overfull joy searching for an escape route. I’d underlined that passage long before my first track day, but I didn’t *feel* it until the apex of T8 — fast, oh, so fast — when the bike and I stopped being separate nouns and turned into a single verb.
 
-![](https://substackcdn.com/image/fetch/w_1100,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F50b0627d-0f9d-45ef-9ec3-ab4936dd6dd0_2227x1485.jpeg)
+![The Aprilia leaned over in a corner with its headlights on](https://substackcdn.com/image/fetch/w_1100,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F50b0627d-0f9d-45ef-9ec3-ab4936dd6dd0_2227x1485.jpeg)
 
 Later, she lowsides on a carpet of wet leaves outside Kingston and spends the night at a roadside diner nursing black coffee and bruised ego. She admits the crash deepened her love, because it reminded her the contract with speed is drafted in vulnerability. That paragraph came back to me as I knelt over shattered Duke plastics in MMRT’s gravel—how the sting felt less like punishment and more like the track whispering, *“Humility is part of the tuition.”*
 
