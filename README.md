@@ -1,6 +1,6 @@
 # Rahul Kumar — personal site
 
-A plain site: a short introduction, a blog, List 100, and obsessions.
+A plain site: a short introduction, a blog, and List 100.
 
 The interactive 3D studio lives at `/room`: work, personal projects, motorcycles, guitar,
 and coffee. An uncluttered opening leads into the desk, then into working laptop screens.
@@ -58,5 +58,4 @@ under `public/photos/print/seq/`.
 Originals live in `photos-raw/`, which is git-ignored and is not backed up by Git
 pushes. Verify `public/cv.pdf` before linking it in the redesign. Blog posts are text files in
 `content/blog/`; its README says how to add one. List 100 is `content/list-100.md`; `lib/list-100.ts` shows the three
-kinds of line it can hold. `/blog` is empty until Rahul writes the first
-post, and `/notes` and historical essay URLs redirect there.
+kinds of line it can hold. `/notes` and historical essay URLs redirect there.

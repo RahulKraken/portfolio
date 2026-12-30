@@ -190,6 +190,17 @@ body:has(.plain) {
   text-wrap: balance;
 }
 
+.plain-posts .plain-subtitle {
+  margin-top: 3px;
+  color: var(--plain-ink);
+  font: 17px/1.45 var(--plain-serif);
+  text-wrap: pretty;
+}
+
+.plain-posts .plain-subtitle + p {
+  margin-top: 4px;
+}
+
 .plain-posts ol {
   margin: 10px 0 0;
   padding-left: 1.3em;
@@ -299,6 +310,12 @@ body:has(.plain) {
 .plain-post-top p {
   color: var(--plain-soft);
   font: 15px/1.5 var(--plain-sans);
+}
+
+.plain-post-top .plain-subtitle {
+  margin: -4px 0 12px;
+  font: italic 20px/1.4 var(--plain-serif);
+  text-wrap: balance;
 }
 
 .plain-post-top p:first-child {
@@ -520,17 +537,85 @@ body:has(.plain) {
 }
 
 .plain-post svg [id^="part-"] {
-  transition:
-    color var(--plain-move),
-    opacity var(--plain-move);
+  transition: opacity var(--plain-move);
 }
 
-.plain-post :is(a[href^="#part-"], svg [id^="part-"])[data-lit] {
+.plain-post a[href^="#part-"][data-lit] {
   color: var(--plain-link);
 }
 
 .plain-post svg:has([data-lit]) [id^="part-"]:not([data-lit]) {
   opacity: 0.25;
+}
+
+/* Drawings that move. One colour besides ink, for the thing to follow. */
+.plain-moving svg {
+  width: 100%;
+  overflow: visible;
+  color: var(--plain-ink);
+  fill: currentColor;
+}
+
+.plain-moving .second {
+  color: var(--plain-link);
+}
+
+.plain-moving :is(.line, .faint, .dotted) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.plain-moving .faint {
+  stroke: #dcdcdc;
+}
+
+.plain-moving .dotted {
+  stroke: #b5b5b5;
+  stroke-dasharray: 1 5;
+}
+
+.plain-moving text {
+  font: 15px var(--plain-sans);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.plain-moving .appear {
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+
+.plain-moving .appear[data-on] {
+  opacity: 1;
+}
+
+.plain-moving button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--plain-link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.plain-moving button::after {
+  position: absolute;
+  inset: -12px -10px;
+  content: "";
+}
+
+/* A place kept for words that are still to come */
+.plain-post-body > .plain-gap {
+  padding: 26px 20px;
+  border: 1px dashed #c4c4c4;
+  border-radius: 4px;
+  color: var(--plain-soft);
+  font: 15px/1.5 var(--plain-sans);
+  text-align: center;
 }
 
 /* Contents */
@@ -585,6 +670,63 @@ body:has(.plain) {
 
 .plain .plain-parts a {
   padding-block: 0;
+}
+
+/* The posts on either side */
+.plain .plain-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 40px;
+  margin-top: 72px;
+  padding-top: 20px;
+  border-top: 1px solid var(--plain-rule);
+}
+
+.plain-more small {
+  display: block;
+  color: var(--plain-soft);
+  font: 14px/1.5 var(--plain-sans);
+}
+
+.plain-more a + a {
+  text-align: right;
+}
+
+/* From one page to the next, only what the two pages share moves. The name and links stay put. */
+.plain-title {
+  display: inline-block;
+}
+
+.plain header {
+  view-transition-name: plain-header;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(plain-header) {
+  z-index: 1;
+  animation: none;
+}
+
+::view-transition-old(plain-header) {
+  display: none;
+}
+
+::view-transition-new(plain-header) {
+  animation: none;
+}
+
+/* The text waits, so the moving title has the paper to itself. */
+::view-transition-new(.plain-text) {
+  animation: 260ms 160ms ease-out both plain-note;
+}
+
+::view-transition-group(.plain-title),
+::view-transition-group(.plain-row) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @media (min-width: 1280px) {
@@ -724,6 +866,15 @@ body:has(.plain) {
     font-size: 20px;
   }
 
+  /* Drawings shrink to half on a phone, so their words grow to stay readable. */
+  .plain-moving text {
+    font-size: 24px;
+  }
+
+  .plain-moving .small {
+    display: none;
+  }
+
   .plain-checklist li {
     gap: 0 14px;
   }
@@ -748,6 +899,12 @@ body:has(.plain) {
   .plain *,
   .plain *::before {
     transition: none !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

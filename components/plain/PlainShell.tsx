@@ -17,7 +17,7 @@ const sans = Libre_Franklin({
   variable: "--font-plain-sans",
 });
 
-/** Name, three links, and the page. Laid out like a researcher's homepage. */
+/** Name, two links, and the page. Laid out like a researcher's homepage. */
 export function PlainShell({ children }: { children: React.ReactNode }) {
   return (
     <div className={`plain ${serif.variable} ${sans.variable}`}>

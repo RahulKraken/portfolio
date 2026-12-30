@@ -25,6 +25,8 @@ export type Post = {
   categories: Category[];
   series?: string;
   part?: number;
+  /** Shows in previews only. */
+  draft: boolean;
   /** `_name.mdx`: opens at its own address in previews, never listed, never live. */
   unlisted: boolean;
   format: "md" | "mdx";
@@ -38,7 +40,7 @@ const folder = path.join(process.cwd(), "content/blog");
 /** Drafts show in previews and on localhost, never on the live site. */
 const showDrafts = process.env.VERCEL_ENV !== "production";
 
-function parse(file: string): Post & { draft: boolean } {
+function parse(file: string): Post {
   const fail = (why: string): never => {
     throw new Error(`content/blog/${file}: ${why}`);
   };
@@ -105,6 +107,13 @@ export function listedPosts(category?: string): Post[] {
   return allPosts().filter(
     (post) => !post.unlisted && (!category || post.categories.some((c) => c.slug === category)),
   );
+}
+
+/** The posts written just before and just after this one. */
+export function neighbours(slug: string): { older?: Post; newer?: Post } {
+  const posts = listedPosts();
+  const at = posts.findIndex((post) => post.slug === slug);
+  return at < 0 ? {} : { older: posts[at + 1], newer: posts[at - 1] };
 }
 
 export function seriesParts(name: string, posts = listedPosts()): Post[] {

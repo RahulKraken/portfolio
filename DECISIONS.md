@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12-30 — Five posts, moving drawings, and titles that travel
+
+**Decision:** Rahul’s five 2025 Substack posts are in `content/blog/`, word for word. The Obsessions page is gone and `/obsessions` goes to the front page. A clicked title travels to its place on the next page, and rows slide when the category changes, with React’s `ViewTransition`. Drawings in a post can move: each is a small svg redrawn while it is on screen, with a pause button. One sample draft, `what-is-a-note`, shows six of them with gaps for Rahul’s words.
+
+**Options considered:** an animation library; video files; css-only drawings.
+
+**Chosen and why:** Rahul asked for a fuller blog with animation and for connected, colourless movement. Plain svg needs no new package and stays sharp at any size.
+
+**How to reverse:** revert the commit.
+
 ## 2026-12-30 — Blog posts are text files with categories and series
 
 **Decision:** A post is one Markdown or MDX file in `content/blog/`, in one or more categories and, optionally, a numbered series. `/blog` lists dated titles, with a series as one group. Category names become links once they have a post. Drafts show only in previews. A post is laid out in one serif column with its contents at the left, side notes at the right, and numbered captions; both margins fold into the column on small screens. Text and pictures only for now, tied together by small movements: a dot that slides down the contents, a line that reaches from a note number to its note, and words that light up their part of a drawing. All of it stops for readers who ask for less motion.
@@ -14,7 +24,7 @@ Every plain page is set in Newsreader (what you read) and Libre Franklin (names,
 
 ## 2026-12-30 — Plain front page, 3D room moves to /room
 
-**Decision:** `/` is a plain page laid out like a researcher’s homepage: name, a short introduction, a portrait in newsprint dots, and a row of links. White background, black text, ordinary blue links. Beside it are `/blog` (empty until Rahul writes something), `/list-100`, and `/obsessions`. The 3D studio moves to `/room`, with one “Home” link added to its menu. `/notes` and old essay URLs redirect to `/blog`; `/track`, `/strength`, `/music`, `/building`, and `/engineering` redirect to `/room`.
+**Decision:** `/` is a plain page laid out like a researcher’s homepage: name, a short introduction, a portrait in newsprint dots, and a row of links. White background, black text, ordinary blue links. Beside it are `/blog` and `/list-100`. The 3D studio moves to `/room`, with one “Home” link added to its menu. `/notes` and old essay URLs redirect to `/blog`; `/track`, `/strength`, `/music`, `/building`, and `/engineering` redirect to `/room`.
 
 **Options considered:** keeping the 3D room as the front page; plain black and white; a drawn story line; coloured headers; two quieter versions.
 

@@ -18,7 +18,7 @@ The post.
 - `title`, `date` and `category` are required. A post can be in more than one category.
 - `series` and `part` go together. Leave both out for a single post.
 - `draft: true` shows the post in previews only, never on the live site.
-- `description` is optional: the line that link previews show.
+- `description` is optional: the line under the title, also shown in link previews.
 - `image` is optional: a picture under the title, like `/blog/picture.png`. `imageAlt` describes it.
 - The categories are a list at the top of `lib/blog.ts`. Add a line there to add one.
 
@@ -33,5 +33,9 @@ Inside a post:
 - Use `.md` for text and pictures. Use `.mdx` to write a drawing straight into the post, inside `<Figure caption="…">`. In
   `.mdx`, `[a word](#part-name)` and a piece of a drawing with `id="part-name"` light each other up. In `.mdx`, write `\{` and `\<` for a bare `{` or `<`.
 
-Files that start with `_` are never listed and never live. `_filler.mdx` is one: it is filler that shows
-the layout, at `/blog/_filler` in a preview. Delete it, `content/_list-100-filler.md` and `public/blog/filler.svg` before the site goes live.
+Files that start with `_` are never listed and never live. `content/_list-100-filler.md` and
+`public/blog/filler.svg` are filler for List 100. Delete both before the site goes live.
+
+`what-is-a-note.mdx` is a sample of a post with moving drawings, and a draft. The first line and the headings are
+Rahul's words; `<Gap />` marks where the rest of his go. Its drawings are in `components/blog/MusicFigures.tsx`, each built
+on `Moving`, which plays a drawing only while it is on screen and holds it still for readers who ask for less motion.

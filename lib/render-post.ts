@@ -6,6 +6,8 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkSmartypants from "remark-smartypants";
 import { Figure } from "@/components/blog/Figure";
+import { Gap } from "@/components/blog/Gap";
+import * as musicFigures from "@/components/blog/MusicFigures";
 import { SideNote } from "@/components/blog/SideNote";
 import type { Post } from "./blog";
 import { postLayout, type Heading } from "./post-layout";
@@ -25,5 +27,8 @@ export async function renderPost({ body, format }: Post) {
       [postLayout, { headings }],
     ],
   });
-  return { content: Content({ components: { Figure, "side-note": SideNote } }), headings };
+  return {
+    content: Content({ components: { Figure, Gap, ...musicFigures, "side-note": SideNote } }),
+    headings,
+  };
 }

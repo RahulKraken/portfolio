@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
       { source: "/notes/:slug", destination: "/blog", permanent: false },
       // Rooms used to be standalone pages; they live in the 3D room now
       { source: "/:room(track|strength|music|building|engineering)", destination: "/room", permanent: false },
-      { source: "/:gone(contact|credits)", destination: "/", permanent: false },
+      { source: "/:gone(contact|credits|obsessions)", destination: "/", permanent: false },
     ];
   },
 };

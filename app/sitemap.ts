@@ -3,7 +3,7 @@ import { listedPosts } from "@/lib/blog";
 import { site } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const paths = ["", "/blog", "/list-100", "/obsessions", "/room"];
+  const paths = ["", "/blog", "/list-100", "/room"];
   const pages = paths.map((path, i) => {
     const entry: MetadataRoute.Sitemap[number] = {
       url: `${site.url}${path}`,

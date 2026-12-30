@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
+import { PostTitle } from "./PostTitle";
 import { blogEntries, formatDate, type Post } from "@/lib/blog";
 
 const names = (posts: Post[]) =>
@@ -19,22 +21,39 @@ export function PostList({ posts }: { posts: Post[] }) {
               <ol>
                 {entry.parts.map((post) => (
                   <li key={post.slug} value={post.part}>
-                    <Link href={`/blog/${post.slug}`}>{post.title}</Link>
+                    <Link href={`/blog/${post.slug}`}>
+                      <PostTitle post={post} />
+                    </Link>
+                    {post.draft && " (draft)"}
                   </li>
                 ))}
               </ol>
             </div>
           </li>
         ) : (
-          <li key={entry.slug}>
-            <time dateTime={entry.date}>{formatDate(entry.date)}</time>
-            <div>
-              <h2>
-                <Link href={`/blog/${entry.slug}`}>{entry.title}</Link>
-              </h2>
-              <p>{names([entry])}</p>
-            </div>
-          </li>
+          // In another category the same row slides to its new place.
+          <ViewTransition
+            key={entry.slug}
+            name={`row-${entry.slug}`}
+            share="plain-row"
+            default="none"
+          >
+            <li>
+              <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+              <div>
+                <h2>
+                  <Link href={`/blog/${entry.slug}`}>
+                    <PostTitle post={entry} />
+                  </Link>
+                </h2>
+                {entry.description && <p className="plain-subtitle">{entry.description}</p>}
+                <p>
+                  {names([entry])}
+                  {entry.draft && " · Draft, only in this preview"}
+                </p>
+              </div>
+            </li>
+          </ViewTransition>
         ),
       )}
     </ul>
