@@ -1,115 +1,76 @@
 "use client";
 
-import { Box } from "./Box";
-import { between, chance, clamp, ease, n, type Caption } from "./draw";
-import { Moving } from "./Moving";
+import { bend, n, path, steps, type Caption, type Point } from "./draw";
+import { Drawing, Mono } from "./Drawing";
 
 /* Blue is the word to follow, red is work that was lost, orange is work done a second time. */
 
-/** How often each word is in Linux 6.12, one square for 50,000. */
-const words = [
-  { word: "define", squares: 114, cols: 15, tone: "blue" },
-  { word: "struct", squares: 47, cols: 6, tone: "orange" },
-  { word: "if", squares: 35, cols: 5, shade: 0.34 },
-  { word: "the", squares: 31, cols: 4, shade: 0.22 },
-  { word: "return", squares: 23, cols: 3, shade: 0.12 },
-  { word: "int", squares: 22, cols: 3, shade: 0.05 },
-];
+/**
+ * The six commonest words of Linux 6.12 in the order they stand in the text, one in every 100,000.
+ * The long run of 0 is graphics drivers, which are mostly lists of `#define`.
+ */
+const text =
+  "33105031130044131121000000000000000000000000000000000000000000021030152143152101114524540330105103134513113404241103030013255513100123325";
+const words = ["define", "struct", "if", "the", "return", "int"];
 
-const shuffled = (spots: number) =>
-  Array.from({ length: spots }, (_, i) => i).sort((a, b) => chance(a * 7 + 3) - chance(b * 7 + 3));
-
-type Square = {
-  word: number;
-  from: [number, number];
-  to: [number, number];
-  /** When it lets go of the page, when it leaves its pile again, and how long each takes. */
-  falls: number;
-  leaves: number;
-  takes: number;
-};
-
-/** Every square's place in the text, and its place in the pile of its word. */
-const layout = (narrow: boolean) => {
-  const cell = narrow ? 16 : 18;
-  const across = narrow ? 21 : 42;
-  const spots = shuffled(across * (narrow ? 27 : 16));
-  const squares: Square[] = [];
-  const labels: [number, number][] = [];
-  let left = 1;
-  let top = 4;
-  let k = 0;
-  words.forEach(({ squares: count, cols }, word) => {
-    const wide = narrow ? across : cols;
-    const rows = Math.ceil(count / wide);
-    const x0 = narrow ? 2 : left;
-    const floor = narrow ? top + rows * cell : 206;
-    labels.push(narrow ? [x0, floor + 17] : [x0 + 1, 232]);
-    for (let i = 0; i < count; i++, k++) {
-      const row = Math.floor(i / wide);
-      const from: [number, number] = [
-        2 + (spots[k] % across) * cell,
-        6 + Math.floor(spots[k] / across) * cell,
-      ];
-      const to: [number, number] = [x0 + (i % wide) * cell, floor - (row + 1) * cell];
-      // The bottom of a pile lands first and leaves last. A longer way takes more time.
-      const wait = chance(i * 11 + 5) * 0.5;
-      squares.push({
-        word,
-        from,
-        to,
-        falls: 1 + (row / rows) * 1.3 + wait,
-        leaves: 9.2 + (1 - row / rows) * 1.1 + wait,
-        takes: 1.1 + 0.055 * Math.sqrt(Math.hypot(to[0] - from[0], to[1] - from[1])),
-      });
-    }
-    left += cols * cell + 22;
-    top += rows * cell + 30;
-  });
-  return { cell, squares, labels };
-};
-const wideLayout = layout(false);
-const narrowLayout = layout(true);
-
-/** The six commonest words of the kernel, first where they are, then each with its own. */
+/** The words in the order they come, and under them each with its own. */
 export function WordsGather() {
   return (
-    <Moving
-      label="Small squares scattered over a page, one colour for each word. They gather into six blocks: define is the biggest, then struct, if, the, return and int"
+    <Drawing
+      label="A row of points along the text, one for every hundred thousand words. A thin curve runs down from each to one of six groups. The biggest group, define, is blue, and its lines come from everywhere, most of them from one long stretch"
       size={[760, 300]}
-      narrow={[340, 448]}
-      from={7}
-      draw={(t, narrow) => {
-        const { cell, squares, labels } = narrow ? narrowLayout : wideLayout;
-        const at = t % 13.4;
-        const named = between(at, 4.6, 5.4) * (1 - between(at, 8.7, 9.4));
+      narrow={[340, 330]}
+      draw={(narrow) => {
+        const all = [...text].filter((_, i) => !narrow || i % 2 === 0).map(Number);
+        const [left, right] = narrow ? [6, 334] : [34, 726];
+        const [top, low] = narrow ? [30, 262] : [30, 238];
+        const x = (i: number) => left + ((right - left) * i) / (all.length - 1);
+        // The groups fill the same width, with a gap between them.
+        const gap = narrow ? 13 : 26;
+        const each = (right - left - gap * (words.length - 1)) / (all.length - words.length);
+        const groups = words.map((_, word) => all.filter((one) => one === word).length);
+        const starts = groups.map(
+          (_, word) =>
+            left + groups.slice(0, word).reduce((sum, count) => sum + (count - 1) * each + gap, 0),
+        );
+        const seen = words.map(() => 0);
+        const lines = all.map((word, i) => ({
+          word,
+          curve: bend([x(i), top], [starts[word] + seen[word]++ * each, low], true, 0.52),
+        }));
+        const of = (blue: boolean) => lines.filter(({ word }) => (word === 0) === blue);
+        const middle = (word: number) => starts[word] + ((groups[word] - 1) * each) / 2;
         return (
           <>
-            {squares.map(({ from, to, word, falls, leaves, takes }, i) => {
-              const { tone, shade = 0.75 } = words[word] as { tone?: string; shade?: number };
-              // It slides over first and then sinks onto the pile, so it comes down from above.
-              const [x, y] = [0.72, 1].map((end, k) => {
-                const begin = k * 0.2;
-                const down = between(at, falls + takes * begin, falls + takes * end);
-                const back = between(at, leaves + takes * begin, leaves + takes * end);
-                return from[k] + (to[k] - from[k]) * (down - back);
-              });
-              return (
-                <g key={i} className={tone}>
-                  <rect
-                    className="fill edged"
-                    x={n(x)}
-                    y={n(y)}
-                    width={cell - 4}
-                    height={cell - 4}
-                    style={{ fillOpacity: n(tone ? 0.75 : shade) }}
-                  />
-                </g>
-              );
-            })}
-            {words.map(({ word, tone }, i) => (
-              <g key={word} className={tone} style={{ opacity: n(named) }}>
-                <text className="code" x={labels[i][0]} y={labels[i][1]}>
+            <path className="axis" d={`M${left} ${top}H${right}`} />
+            {[false, true].map((blue) => (
+              <g key={String(blue)} className={blue ? "blue" : undefined}>
+                <path
+                  className={blue ? "thin followed" : "thin"}
+                  d={of(blue)
+                    .map(({ curve }) => path(curve))
+                    .join("")}
+                />
+                {of(blue).map(({ curve }, i) => (
+                  <g key={i}>
+                    <circle cx={n(curve[0][0])} cy={top} r={1.7} />
+                    <circle cx={n(curve[3][0])} cy={low} r={1.7} />
+                  </g>
+                ))}
+              </g>
+            ))}
+            {words.map((word, i) => (
+              <g key={word} className={i ? undefined : "blue"}>
+                <path
+                  className={i ? "axis" : "line"}
+                  d={`M${n(starts[i] - 2)} ${low + 10}H${n(starts[i] + (groups[i] - 1) * each + 2)}`}
+                />
+                <text
+                  className={i ? "note" : "note strong"}
+                  x={n(middle(i))}
+                  y={low + 30 + (narrow && i % 2 ? 17 : 0)}
+                  textAnchor={narrow && i === 5 ? "end" : "middle"}
+                >
                   {word}
                 </text>
               </g>
@@ -123,126 +84,73 @@ export function WordsGather() {
 
 /** What each of the four machines counted, and the machine each word goes to. */
 const counted = [
-  { word: "define", by: [1648775, 1179317, 1503345, 1357448], tone: "blue" },
+  { word: "define", by: [1648775, 1179317, 1503345, 1357448] },
   { word: "int", by: [312894, 272790, 246881, 251561] },
   { word: "struct", by: [631686, 640550, 529075, 544002] },
   { word: "return", by: [335828, 281037, 283468, 252259] },
 ];
+const whole = (value: number) => value.toLocaleString("en-GB");
 
-const whole = (value: number) => Math.round(value).toLocaleString("en-GB");
-
-/** Every machine sends the same word to the same place, without asking anyone. */
+/** Every machine sends the same word to the same place. A line is as wide as what it carries. */
 export function ByWord({ children }: Caption) {
   return (
-    <Moving
-      label="Four machines on the left, each with its own count of four words. Each word goes to one machine on the right, which adds up the four counts. define comes to 5,688,885"
-      size={[640, 268]}
-      narrow={[350, 268]}
-      from={7}
-      draw={(t, narrow) => {
-        const at = t % 10;
-        const row = (i: number) => 36 + i * 62;
-        const start = narrow ? 82 : 210;
-        const end = narrow ? 196 : 430;
-        const out = 1 - between(at, 9, 9.6);
-        const path = (from: number, to: number) => {
-          const middle = (start + end) / 2;
-          return `M${start} ${row(from)}C${middle} ${row(from)} ${middle} ${row(to)} ${end} ${row(to)}`;
+    <Drawing
+      label="Four points on the left, one for each machine, and four on the right, one for each word. A curve runs from every point on the left to every point on the right, as wide as the count it carries. The four blue ones, for define, are the widest and come to 5,688,885"
+      size={[640, 256]}
+      narrow={[350, 256]}
+      draw={(narrow) => {
+        const [start, end] = narrow ? [30, 226] : [96, 470];
+        const row = (i: number) => 26 + i * 66;
+        const width = (value: number) => (value / 1648775) * 11;
+        // The lines of one point lie next to each other.
+        const spread = (values: number[], i: number) => {
+          const sum = values.reduce((a, b) => a + width(b) + 1, 0);
+          return (
+            values.slice(0, i).reduce((a, b) => a + width(b) + 1, 0) +
+            width(values[i]) / 2 -
+            sum / 2
+          );
         };
-        const spot = (from: number, to: number, share: number): [number, number] => {
-          const s = 1 - share;
-          const middle = (start + end) / 2;
-          const x = s ** 3 * start + 3 * s * share * middle + share ** 3 * end;
-          const y =
-            (s ** 3 + 3 * s ** 2 * share) * row(from) + (3 * s * share ** 2 + share ** 3) * row(to);
-          return [x, y];
-        };
+        const lines = counted.flatMap(({ by }, to) =>
+          by.map((value, from) => ({
+            to,
+            value,
+            curve: bend(
+              [
+                start,
+                row(from) +
+                  spread(
+                    counted.map((word) => word.by[from]),
+                    to,
+                  ),
+              ],
+              [end, row(to) + spread(by, from)],
+            ),
+          })),
+        );
         return (
           <>
-            {counted.map((_, to) =>
-              counted.map((__, from) => (
-                <path
-                  key={`${from}${to}`}
-                  className={to ? "wire" : "wire strong-wire"}
-                  d={path(from, to)}
-                />
-              )),
-            )}
-            {counted.map(({ word, by, tone }, to) => {
-              const arrived = by.map((_, from) =>
-                between(at, 1.4 + to * 0.7 + from * 0.35, 1.7 + to * 0.7 + from * 0.35),
-              );
-              const total = by.reduce((sum, value, from) => sum + value * arrived[from], 0);
-              return (
-                <g key={word}>
-                  <g className={tone}>
-                    <rect
-                      className="box"
-                      x={end + 6}
-                      y={row(to) - 24}
-                      width={narrow ? 146 : 204}
-                      height={48}
-                      rx={3}
-                    />
-                    <rect
-                      className="fill"
-                      x={end + 6}
-                      y={row(to) - 24}
-                      width={narrow ? 146 : 204}
-                      height={48}
-                      rx={3}
-                      style={{ fillOpacity: tone ? 0.12 : 0 }}
-                    />
-                    <text className="code" x={end + 18} y={narrow ? row(to) - 5 : row(to) + 5}>
-                      {word}
-                    </text>
-                    <text
-                      className="number"
-                      x={narrow ? end + 18 : end + 198}
-                      y={narrow ? row(to) + 15 : row(to) + 6}
-                      textAnchor={narrow ? "start" : "end"}
-                      style={{ fillOpacity: n(between(at, 1.2 + to * 0.7, 1.6 + to * 0.7) * out) }}
-                    >
-                      {whole(total)}
-                    </text>
-                  </g>
-                  {by.map((_, from) => {
-                    const go = between(
-                      at,
-                      0.2 + to * 0.7 + from * 0.35,
-                      1.6 + to * 0.7 + from * 0.35,
-                    );
-                    const [x, y] = spot(from, to, go);
-                    const seen = between(go, 0, 0.08) * (1 - between(go, 0.92, 1));
-                    return (
-                      <g key={from} className={tone}>
-                        <rect
-                          className="fill edged"
-                          x={n(x - 6)}
-                          y={n(y - 6)}
-                          width={12}
-                          height={12}
-                          style={{ opacity: n(seen), fillOpacity: tone ? 0.9 : 0.25 }}
-                        />
-                      </g>
-                    );
-                  })}
-                </g>
-              );
-            })}
-            {counted[0].by.map((value, i) => (
-              <g key={i}>
-                <text className="note" x={0} y={narrow ? row(i) - 6 : row(i) + 5}>
-                  {narrow ? `no. ${i + 1}` : `machine ${i + 1}`}
+            {[...lines].reverse().map(({ to, value, curve }, i) => (
+              <g key={i} className={to ? undefined : "blue"}>
+                <path className="flow" d={path(curve)} style={{ strokeWidth: n(width(value)) }} />
+              </g>
+            ))}
+            {counted.map(({ word, by }, i) => (
+              <g key={word}>
+                <text className="note" x={start - 12} y={row(i) + 5} textAnchor="end">
+                  {narrow ? i + 1 : `machine ${i + 1}`}
                 </text>
-                <g className="blue">
+                <g className={i ? undefined : "blue"}>
+                  <Mono x={end + 14} y={row(i) - (narrow ? 4 : -5)}>
+                    {word}
+                  </Mono>
                   <text
-                    className="number"
-                    x={narrow ? 0 : start - 14}
-                    y={narrow ? row(i) + 14 : row(i) + 6}
+                    className="note strong"
+                    x={narrow ? end + 14 : 640}
+                    y={row(i) + (narrow ? 15 : 5)}
                     textAnchor={narrow ? "start" : "end"}
                   >
-                    {whole(value)}
+                    {whole(by.reduce((a, b) => a + b))}
                   </text>
                 </g>
               </g>
@@ -252,7 +160,7 @@ export function ByWord({ children }: Caption) {
       }}
     >
       {children}
-    </Moving>
+    </Drawing>
   );
 }
 
@@ -262,90 +170,72 @@ const pairs = [...new Set(line)].map((word) => ({
   word,
   count: line.filter((other) => other === word).length,
 }));
-const wide = (word: string) => word.length * 8.2 + 20;
-
-/** Lays boxes in rows, left to right. */
-function flow(widths: number[], width: number, y: number, step: number, gap: number) {
-  let x = 0;
-  return widths.map((w) => {
-    if (x + w > width) {
-      x = 0;
-      y += step;
-    }
-    const place: [number, number] = [x, y];
-    x += w + gap;
-    return place;
-  });
-}
 
 /** The ones are added up before they leave the machine. */
 export function AddFirst({ children }: Caption) {
-  const place = (narrow: boolean) => ({
-    from: flow(line.map(wide), narrow ? 350 : 520, 4, 46, 10),
-    to: flow(
-      pairs.map(({ word }) => wide(word) + 26),
-      narrow ? 350 : 640,
-      narrow ? 220 : 128,
-      46,
-      narrow ? 12 : 20,
-    ),
-  });
-  const places = [place(false), place(true)];
   return (
-    <Moving
-      label="Thirteen words of code, each worth one. The same words slide on top of each other, and six pairs are left: int 4, __weak 2, __ctzsi 2, val 3, return 1, __ffs 1"
-      size={[640, 172]}
-      narrow={[350, 314]}
-      from={5}
-      draw={(t, narrow) => {
-        const { from, to } = places[narrow ? 1 : 0];
-        const at = t % 9;
-        const end = 1 - between(at, 8, 8.5);
-        const start = between(at, 0, 0.4);
+    <Drawing
+      label="Thirteen words of code in a row, each worth one. A curve runs from each to one of six words below, where the same words meet and are added up: int 4, __weak 2, __ctzsi 2, val 3, return 1, __ffs 1"
+      size={[640, 176]}
+      narrow={[350, 330]}
+      draw={(narrow) => {
+        // On a phone the row of words stands upright.
+        const letters = line.join("").length * 8.1;
+        const space = (640 - letters) / (line.length - 1);
+        let at = 0;
+        const from = line.map((word, i): Point => {
+          if (narrow) return [92, 14 + i * 25];
+          const middle = at + word.length * 4.05;
+          at += word.length * 8.1 + space;
+          return [middle, 32];
+        });
+        const to = pairs.map((_, i): Point => (narrow ? [232, 40 + i * 50] : [58 + i * 105, 130]));
+        const blue = (word: string) => (word === "int" ? "blue" : undefined);
         return (
           <>
             {line.map((word, i) => (
-              <g key={`f${i}`} style={{ opacity: 0.35 }}>
-                <Box x={from[i][0]} y={from[i][1]} w={wide(word)} mono>
+              <g key={i} className={blue(word)}>
+                <Mono
+                  x={from[i][0] - (narrow ? 14 : 0)}
+                  y={narrow ? from[i][1] + 5 : 16}
+                  end={narrow ? "end" : "middle"}
+                >
                   {word}
-                </Box>
+                </Mono>
+                <circle cx={n(from[i][0])} cy={n(from[i][1])} r={2.4} />
+                <path
+                  className={blue(word) ? "line" : "thin"}
+                  d={path(
+                    bend(from[i], to[pairs.findIndex((pair) => pair.word === word)], !narrow),
+                  )}
+                />
               </g>
             ))}
-            {pairs.map(({ word, count }, k) => {
-              const last = line.lastIndexOf(word);
-              const done = between(at, 2.3 + last * 0.16, 2.7 + last * 0.16);
-              return (
-                <g key={word} className={k ? undefined : "blue"} style={{ opacity: n(done * end) }}>
-                  <text className="number" x={n(to[k][0] + wide(word) + 7)} y={to[k][1] + 23}>
-                    {count}
-                  </text>
-                </g>
-              );
-            })}
-            {line.map((word, i) => {
-              const target = to[pairs.findIndex((pair) => pair.word === word)];
-              const go = between(at, 0.8 + i * 0.16, 2.2 + i * 0.16);
-              return (
-                <g key={i} style={{ opacity: n(start * end) }}>
-                  <Box
-                    x={from[i][0] + (target[0] - from[i][0]) * go}
-                    y={from[i][1] + (target[1] - from[i][1]) * go}
-                    w={wide(word)}
-                    mono
-                    tone={word === "int" ? "blue" : undefined}
-                    on={word === "int" ? 0.14 : 0}
-                  >
-                    {word}
-                  </Box>
-                </g>
-              );
-            })}
+            {pairs.map(({ word, count }, i) => (
+              <g key={word} className={blue(word)}>
+                <circle className="cut" cx={to[i][0]} cy={to[i][1]} r={6} />
+                <Mono
+                  x={to[i][0] + (narrow ? 16 : -8)}
+                  y={to[i][1] + (narrow ? 5 : 30)}
+                  end={narrow ? undefined : "middle"}
+                >
+                  {word}
+                </Mono>
+                <text
+                  className="word"
+                  x={n(to[i][0] + (narrow ? 24 : 0) + word.length * (narrow ? 8.1 : 4.05))}
+                  y={to[i][1] + (narrow ? 6 : 31)}
+                >
+                  {count}
+                </text>
+              </g>
+            ))}
           </>
         );
       }}
     >
       {children}
-    </Moving>
+    </Drawing>
   );
 }
 
@@ -365,199 +255,186 @@ const helped = read(
   "0 0 0 88,1 0 0 89,2 0 0 80,3 0 0 389,2 0 80 158,0 0 88 157,1 0 89 174,0 0 157 233,2 0 158 235,1 0 174 259,0 0 233 288,2 0 235 296,1 0 259 325,0 0 288 362,2 0 296 355,1 0 325 391,2 0 355 392,0 0 362 410,3 0 389 628,1 0 391 438,2 0 392 423,0 0 410 442,2 0 423 484,1 0 438 479,0 0 442 481,1 0 479 530,0 0 481 522,2 0 484 514,2 0 514 540,0 0 522 552,1 0 530 579,2 0 540 566,0 0 552 586,2 0 566 612,1 0 579 634,0 0 586 621,2 0 612 659,0 0 621 652,3 0 628 1018,1 0 634 684,0 0 652 701,2 0 659 714,1 0 684 751,0 0 701 773,2 0 714 787,1 0 751 826,0 0 773 844,2 0 787 859,1 0 826 906,0 0 844 921,2 0 859 928,1 0 906 986,0 0 921 995,2 0 928 1006,1 0 986 1051,0 0 995 1044,2 0 1006 1070,3 0 1018 1422,0 0 1044 1090,1 0 1051 1108,2 0 1070 1155,0 0 1090 1165,1 0 1108 1178,2 0 1155 1210,0 0 1165 1228,1 0 1178 1255,2 0 1210 1263,0 0 1228 1288,1 0 1255 1339,2 0 1263 1321,0 0 1288 1359,2 0 1321 1376,1 0 1339 1418,0 0 1359 1437,2 0 1376 1432,1 0 1418 1499,3 0 1422 1848,2 0 1432 1495,0 0 1437 1513,2 0 1495 1564,1 0 1499 1574,0 0 1513 1571,2 1 1564 1640,0 1 1571 1622,1 1 1574 1650,0 1 1622 1681,2 2 1640 1821,1 2 1650 1823,0 2 1681 1831,1 3 1823 1997,0 2 1831 2017",
 );
 
-/** Who did what, up to `now` seconds. */
+/** Who did what, and when: one row for a machine, one stroke for a piece of text. */
 function Runs({
   work,
-  now,
-  scale,
-  left,
+  x,
   y,
-  lost,
+  names,
 }: {
   work: Work[];
-  now: number;
-  scale: number;
-  left: number;
+  x: (seconds: number) => number;
   y: number;
-  /** The machine that dies, and when. */
-  lost?: { machine: number; at: number };
+  names: string[];
 }) {
-  const height = 20;
-  return work.map(([machine, kind, from, to], i) => {
-    const end = Math.min(to / 100, now);
-    const width = (end - from / 100) * scale - 1.2;
-    if (width <= 0) return null;
-    const again = kind === 1 || kind === 3;
-    const gone = lost?.machine === machine ? between(now, lost.at, lost.at + 0.9) : 0;
-    const box = {
-      x: n(left + (from / 100) * scale),
-      y: y + machine * 30,
-      width: n(width),
-      height,
-      rx: 1.5,
-    };
-    return (
-      <g key={i}>
-        <g className={again ? "orange" : undefined}>
-          <rect
-            className="fill"
-            {...box}
-            style={{ fillOpacity: n((again ? 0.75 : kind === 2 ? 0.5 : 0.2) * (1 - gone)) }}
-          />
-        </g>
-        {gone > 0 && (
-          <g className="red">
-            <rect className="fill" {...box} style={{ fillOpacity: n(0.6 * gone) }} />
-          </g>
-        )}
-      </g>
-    );
-  });
-}
-
-const machines = (y: number, name: (i: number) => string) =>
-  [0, 1, 2, 3].map((i) => (
-    <text key={i} className="note" x={0} y={y + i * 30 + 15}>
-      {name(i)}
-    </text>
-  ));
-
-/** The time now, under the end of the work. */
-function Clock({ x, y, now, end }: { x: number; y: number; now: number; end: number }) {
+  const tones = ["", "orange", "", "orange", "red"];
+  // A machine that died took everything it had finished with it.
+  const dead = work.find(([, kind]) => kind === 4)?.[0];
   return (
     <>
-      <path className="faint" d={`M${n(x)} ${y - 128}V${y + 4}`} />
-      <text className="number" x={n(x)} y={y + 24} textAnchor={now > end * 0.8 ? "end" : "middle"}>
-        {Math.min(now, end).toFixed(1)} s
+      {names.map((name, i) => (
+        <text key={i} className="note" x={0} y={y + i * 26 + 5}>
+          {name}
+        </text>
+      ))}
+      {work.map(([machine, kind, from, to], i) => (
+        <g key={i} className={machine === dead ? "red" : tones[kind]}>
+          <path
+            className={kind > 1 && kind < 4 ? "stretch adding" : "stretch"}
+            d={`M${n(x(from / 100) + 0.8)} ${y + machine * 26}H${n(x(to / 100) - 0.8)}`}
+          />
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** Seconds along the bottom, and how long it all took. */
+function Seconds({
+  x,
+  y,
+  end,
+  marks,
+  high,
+}: {
+  x: (seconds: number) => number;
+  y: number;
+  end: number;
+  marks: number[];
+  high: number;
+}) {
+  return (
+    <>
+      <path className="axis" d={`M${n(x(0))} ${y}H${n(x(end))}`} />
+      {marks.map((at) => (
+        <g key={at}>
+          <path className="axis" d={`M${n(x(at))} ${y - 3}v6`} />
+          <text className="note" x={n(x(at))} y={y + 20} textAnchor={at ? "middle" : "start"}>
+            {at}
+          </text>
+        </g>
+      ))}
+      <path className="dashed" d={`M${n(x(end))} ${y - high}V${y + 4}`} />
+      <text className="note strong" x={n(x(end))} y={y + 20} textAnchor="end">
+        {end} s
       </text>
     </>
   );
 }
 
+const machine = (narrow: boolean, last?: string) =>
+  [1, 2, 3, 4].map((i) => (narrow ? `${i}` : i === 4 && last ? last : `machine ${i}`));
+
 /** A machine is killed after 8 seconds, and the others do its pieces again. */
 export function MachineDied({ children }: Caption) {
   return (
-    <Moving
-      label="Four machines work through pieces of text. After 8 seconds the second one dies. Its thirteen finished pieces turn red, and the other three do them again. The whole count takes 19.2 seconds"
-      size={[640, 172]}
-      narrow={[350, 172]}
-      from={9.4}
-      draw={(t, narrow) => {
-        const at = t % 13.5;
-        const now = 19.3 * clamp(at / 9.65);
-        const left = narrow ? 26 : 84;
-        const scale = ((narrow ? 350 : 640) - left) / 19.3;
-        const seen = between(at, 0, 0.3) * (1 - between(at, 12.6, 13.2));
+    <Drawing
+      label="Four rows of short strokes along time, one row for a machine, one stroke for a piece of text. The second row is red and ends after 8 seconds. In the other three, orange strokes follow: the same pieces, done again. It all takes 19.2 seconds"
+      size={[640, 150]}
+      narrow={[350, 150]}
+      draw={(narrow) => {
+        const left = narrow ? 20 : 82;
+        const x = (at: number) => left + (((narrow ? 344 : 634) - left) * at) / 19.3;
         return (
           <>
-            {machines(4, (i) => (narrow ? `${i + 1}` : `machine ${i + 1}`))}
-            <g style={{ opacity: n(seen) }}>
-              <Clock x={left + Math.min(now, 19.2) * scale} y={132} now={now} end={19.2} />
-              <Runs
-                work={died}
-                now={now}
-                scale={scale}
-                left={left}
-                y={4}
-                lost={{ machine: 1, at: 8 }}
-              />
-              <g className="red" style={{ opacity: n(between(now, 8, 9)) }}>
-                <text className="note strong" x={n(left + 8 * scale + 8)} y={49}>
-                  gone
-                </text>
-              </g>
+            <Runs work={died} x={x} y={14} names={machine(narrow)} />
+            <g className="red">
+              <circle className="cut" cx={n(x(8.01))} cy={40} r={6} />
+              <text className="note strong" x={n(x(8) + 14)} y={45}>
+                killed after 8 s
+              </text>
             </g>
+            <Seconds x={x} y={118} end={19.2} marks={[0, 4, 8, 12, 16]} high={114} />
           </>
         );
       }}
     >
       {children}
-    </Moving>
+    </Drawing>
   );
 }
 
 /** One machine of four is eight times slower, without and with second copies at the end. */
 export function MachineSlow({ children }: Caption) {
   return (
-    <Moving
-      label="The same work twice, with one machine that is eight times slower. In the first run everyone waits for it and the count takes 32.3 seconds. In the second its last pieces are also given to the others, and it takes 20.2"
-      size={[640, 344]}
-      narrow={[350, 344]}
-      from={12.6}
-      draw={(t, narrow) => {
-        const at = t % 16;
-        const now = 32.4 * clamp(at / 12);
-        const left = narrow ? 26 : 84;
-        const scale = ((narrow ? 350 : 640) - left) / 32.4;
-        const seen = between(at, 0, 0.3) * (1 - between(at, 15, 15.6));
-        const name = (i: number) =>
-          narrow ? `${i + 1}` : i === 3 ? "the slow one" : `machine ${i + 1}`;
+    <Drawing
+      label="The same work twice, with one machine that is eight times slower. On top the other three rows are empty for the second half, and it takes 32.3 seconds. Below, orange strokes fill that time: copies of the pieces that are still running. It takes 20.2 seconds"
+      size={[640, 324]}
+      narrow={[350, 324]}
+      draw={(narrow) => {
+        const left = narrow ? 20 : 92;
+        const x = (at: number) => left + (((narrow ? 344 : 634) - left) * at) / 32.4;
+        const names = machine(narrow, "the slow one");
         return (
           <>
-            {machines(4, name)}
-            {machines(180, name)}
-            <g style={{ opacity: n(seen) }}>
-              <Clock x={left + Math.min(now, 32.3) * scale} y={132} now={now} end={32.3} />
-              <Runs work={slow} now={now} scale={scale} left={left} y={4} />
-              <Clock x={left + Math.min(now, 20.2) * scale} y={308} now={now} end={20.2} />
-              <Runs work={helped} now={Math.min(now, 20.2)} scale={scale} left={left} y={180} />
-            </g>
+            <Runs work={slow} x={x} y={14} names={names} />
+            <Seconds x={x} y={118} end={32.3} marks={[0, 8, 16, 24]} high={114} />
+            <Runs work={helped} x={x} y={188} names={names} />
+            <Seconds x={x} y={292} end={20.2} marks={narrow ? [0, 8] : [0, 8, 16]} high={114} />
           </>
         );
       }}
     >
       {children}
-    </Moving>
+    </Drawing>
   );
 }
 
-/** Two jobs in a row, and every place where the data goes to a disk. */
+/** Two jobs in a row. The data is only ever in memory between two stops at a disk. */
 export function ThroughDisks({ children }: Caption) {
-  const steps = ["disk", "map", "disk", "reduce", "disk", "map", "disk", "reduce", "disk"];
-  const step = 0.9;
   return (
-    <Moving
-      label="Two jobs in a row: disk, map, disk, reduce, disk, map, disk, reduce, disk. The data stops at a disk five times"
-      size={[640, 44]}
-      narrow={[350, 104]}
-      from={step * 4.6}
-      draw={(t, narrow) => {
-        const now = (t / step) % (steps.length + 1.4);
-        const rest = 1 - between(now, steps.length + 0.6, steps.length + 1.2);
-        const gap = narrow ? 12 : 14;
-        const width = (text: string) => (text === "disk" ? 50 : 72);
-        let x = 0;
-        let y = 5;
-        return steps.map((text, i) => {
-          if (narrow && i === 4) {
-            x = 0;
-            y = 65;
-          }
-          const w = width(text);
-          const left = x;
-          x += w + gap;
-          const disk = text === "disk";
-          const here = ease(1 - Math.abs(now - i - 0.5) * 1.2);
-          const been = disk ? between(now, i + 0.2, i + 0.7) * rest : 0;
-          const last = i === steps.length - 1 || (narrow && i === 3);
-          return (
-            <g key={i}>
-              <Box
-                x={left}
-                y={y}
-                w={w}
-                tone={disk ? "blue" : undefined}
-                on={disk ? 0.08 + 0.3 * been : 0.12 * here * rest}
-              >
-                {text}
-              </Box>
-              {!last && <path className="wire" d={`M${left + w + 2} ${y + 17}h${gap - 4}`} />}
+    <Drawing
+      label="A line that goes up and down between two levels, memory above and disk below. It rises through map, falls to disk, rises through reduce, falls to disk, and does the same again for a second job. It touches the disk five times"
+      size={[640, 176]}
+      narrow={[350, 176]}
+      draw={(narrow) => {
+        const [left, right] = narrow ? [12, 338] : [40, 620];
+        const [high, low] = [44, 116];
+        const x = (i: number) => left + ((right - left) * i) / 4;
+        const half = (x(1) - x(0)) / 2;
+        return (
+          <>
+            <path className="dashed" d={`M0 ${high}H${narrow ? 350 : 640}`} />
+            <path className="axis" d={`M0 ${low}H${narrow ? 350 : 640}`} />
+            <path
+              className="line"
+              d={[0, 1, 2, 3]
+                .map(
+                  (i) =>
+                    path(bend([x(i), low], [x(i) + half, high], false, 0.45)) +
+                    path(bend([x(i) + half, high], [x(i + 1), low], false, 0.45)),
+                )
+                .join("")}
+            />
+            {[0, 1, 2, 3].map((i) => (
+              <Mono key={i} x={x(i) + half} y={high - 14} end="middle">
+                {i % 2 ? "reduce" : "map"}
+              </Mono>
+            ))}
+            <g className="blue">
+              {steps(0, 4, 5).map((i) => (
+                <circle key={i} className="cut" cx={n(x(i))} cy={low} r={6} />
+              ))}
             </g>
-          );
-        });
+            {[0, 2].map((i) => (
+              <g key={i}>
+                <path className="axis" d={`M${n(x(i) + 10)} ${low + 26}H${n(x(i + 2) - 10)}`} />
+                <text className="note" x={n(x(i + 1))} y={low + 45} textAnchor="middle">
+                  {i ? "second job" : "first job"}
+                </text>
+              </g>
+            ))}
+            <text className="note halo" x={0} y={high - 8}>
+              {narrow ? "" : "memory"}
+            </text>
+            <text className="note halo" x={0} y={low + 20}>
+              {narrow ? "" : "disk"}
+            </text>
+          </>
+        );
       }}
     >
       {children}
-    </Moving>
+    </Drawing>
   );
 }

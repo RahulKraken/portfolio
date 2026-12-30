@@ -192,7 +192,7 @@ body:has(.plain) {
 }
 
 /* Too small to read there. */
-.plain-cover text {
+.plain-cover :is(text, .letter) {
   display: none;
 }
 
@@ -777,6 +777,7 @@ body:has(.plain) {
 /* Drawings that move: ink and grey, and a colour only on the thing to follow. */
 .plain-moving svg {
   width: 100%;
+  transition: opacity var(--light);
   text-rendering: geometricPrecision;
   overflow: visible;
   color: var(--plain-ink);
@@ -814,11 +815,13 @@ body:has(.plain) {
   stroke-dasharray: 1 5;
 }
 
-/* The parts of a technical drawing: axes, construction lines, families of thin lines, symbols. */
+/* The parts of a drawing, the same in every one: an axis, a line that only helps, many thin lines
+   that belong together, and the line to follow, which is .line above. */
 .plain-moving :is(.axis, .dashed, .thin) {
   fill: none;
   stroke: currentColor;
   stroke-width: 1;
+  stroke-linecap: round;
 }
 
 .plain-moving .axis {
@@ -826,13 +829,52 @@ body:has(.plain) {
 }
 
 .plain-moving .dashed {
-  stroke: #8a8a8a;
+  stroke: #9a9a9a;
   stroke-dasharray: 4 4;
 }
 
 .plain-moving .thin {
-  stroke-width: 0.9;
-  stroke-opacity: 0.5;
+  stroke-width: 0.85;
+  stroke-opacity: 0.42;
+}
+
+.plain-moving .thin.followed {
+  stroke-opacity: 0.62;
+}
+
+/* As wide as what it carries. */
+.plain-moving .flow {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.2;
+}
+
+.plain-moving .blue > .flow {
+  stroke-opacity: 0.55;
+}
+
+/* A stretch of time. */
+.plain-moving .stretch {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 7;
+  stroke-opacity: 0.22;
+}
+
+.plain-moving .stretch.adding {
+  stroke-opacity: 0.62;
+}
+
+.plain-moving :is(.orange, .red) > .stretch {
+  stroke-opacity: 0.8;
+}
+
+.plain-moving .strong-line {
+  stroke-width: 2.4;
+}
+
+.plain-moving .broken {
+  stroke-dasharray: 5 5;
 }
 
 .plain-moving text {
@@ -925,10 +967,20 @@ body:has(.plain) {
 .plain-moving .note {
   fill: var(--plain-soft);
   font: italic 15px var(--plain-serif);
+  font-variant-ligatures: none;
 }
 
 .plain-moving .symbol {
-  font: italic 19px var(--plain-serif);
+  font: italic 20px var(--plain-serif);
+}
+
+/* Greek, drawn as outlines at a fifth of their size. */
+.plain-moving .letter.halo {
+  stroke-width: 27;
+}
+
+.plain-moving .soft-group {
+  color: #9a9a9a;
 }
 
 /* White around the letters, where lines pass behind them. */
@@ -1148,9 +1200,19 @@ body:has(.plain) {
   object-fit: cover;
 }
 
-::view-transition-old(.big),
-::view-transition-new(.small) {
-  display: none;
+/* Its lines are finer when it is small, so the two change places while it is at that size. */
+::view-transition-new(.big) {
+  animation: 120ms both plain-arrive;
+}
+
+::view-transition-old(.big) {
+  z-index: 1;
+  animation: 140ms calc(var(--heavy-time) - 140ms) both plain-leave;
+}
+
+::view-transition-old(.plain-picture),
+::view-transition-new(.plain-picture) {
+  mix-blend-mode: normal;
 }
 
 /* On a phone the big drawing has a layout of its own, so there the two fade into each other. */

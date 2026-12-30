@@ -1,4 +1,4 @@
-import { ViewTransition } from "react";
+import { Shared } from "./Shared";
 import type { Post } from "@/lib/blog";
 
 /**
@@ -7,10 +7,8 @@ import type { Post } from "@/lib/blog";
  */
 export function PostTitle({ post }: { post: Post }) {
   return (
-    <ViewTransition name={`title-${post.slug}`} share="plain-title" default="none">
-      <span className="plain-title">
-        {post.title}
-      </span>
-    </ViewTransition>
+    <Shared name={`title-${post.slug}`} share="plain-title" weight="middle">
+      <span className="plain-title">{post.title}</span>
+    </Shared>
   );
 }

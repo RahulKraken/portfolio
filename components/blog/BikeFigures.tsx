@@ -1,7 +1,7 @@
 "use client";
 
-import { between, clamp, ease, n, type Caption } from "./draw";
-import { Arrow, Drawing } from "./Drawing";
+import { between, clamp, ease, n, steps, trace, type Caption, type Point } from "./draw";
+import { Arrow, Drawing, Symbol } from "./Drawing";
 import { Moving } from "./Moving";
 
 /* Orange is the tyres, blue is the weight and how it leans, red is a bike on the ground.
@@ -69,18 +69,48 @@ const leaning = (run: Ride, t: number) => {
   return Math.sign(last) * Math.min(1.42, Math.abs(last) + Math.abs(rate) * more + 3 * more * more);
 };
 
-/** The bike seen from behind, down to what matters: a line from the ground to its weight. */
-function Leaning({ x, y, lean, size = 1 }: { x: number; y: number; lean: number; size?: number }) {
-  const long = 82 * size;
-  const [mx, my] = [x + long * Math.sin(lean), y - long * Math.cos(lean)];
-  return (
-    <>
-      <path className="line" d={`M${n(x)} ${n(y)}L${n(mx)} ${n(my)}`} />
-      <g className="blue">
-        <circle className="cut" cx={n(mx)} cy={n(my)} r={6} />
+/** Where the weight is, for a line that stands at `x` on the ground and leans. */
+const tip = (x: number, ground: number, long: number, lean: number): Point => [
+  x + long * Math.sin(lean),
+  ground - long * Math.cos(lean),
+];
+
+/**
+ * The bike seen from behind, down to what matters, again and again along time: thin lines from the
+ * ground to the weight. Where they crowd together each one is lighter, so they never clot.
+ */
+function Row({
+  x,
+  lean,
+  ground,
+  long,
+  times,
+  marked,
+}: {
+  x: (t: number) => number;
+  lean: (t: number) => number;
+  ground: number;
+  long: number;
+  times: number[];
+  /** Lines near this moment step back, so the one that is marked there can be read. */
+  marked?: number;
+}) {
+  const tips = times.map((t) => tip(x(t), ground, long, lean(t)));
+  const usual = times.length > 1 ? x(times[1]) - x(times[0]) : 1;
+  return times.map((t, i) => {
+    const [before, after] = [tips[Math.max(0, i - 1)], tips[Math.min(tips.length - 1, i + 1)]];
+    const room = Math.hypot(after[0] - before[0], after[1] - before[1]) / 2 / usual;
+    const near = marked === undefined ? 1 : clamp(Math.abs(t - marked) / 0.55, 0.3);
+    const ink = clamp(room, 0.42) * near;
+    return (
+      <g key={n(t)} style={{ opacity: n(ink) }}>
+        <path className="thin" d={trace([[x(t), ground], tips[i]])} />
+        <g className="blue">
+          <circle cx={n(tips[i][0])} cy={n(tips[i][1])} r={2.1} />
+        </g>
       </g>
-    </>
-  );
+    );
+  });
 }
 
 /** A push isn't a blow: it grows and fades over half a second, so the bike speeds up from rest. */
@@ -109,88 +139,77 @@ const twice = (values: number[], t: number) => {
 export function OnePush() {
   return (
     <Drawing
-      label="A row of thin lines standing on a time axis, each ending in a point of mass. A force F pushes them over to the right, they sway back upright, and a second force from the other side does it again. One line is marked with its angle from the vertical and the weight m g. A curve below, the steering angle, follows the lean to the same side"
+      label="A row of thin lines standing on a time axis, each ending in a blue point, the weight. A force F pushes them over to the right, they sway back upright, and a second force from the other side does it again. One line is marked with its angle from the vertical and the weight m g. A curve below, the steering angle, follows the lean to the same side"
       size={[760, 300]}
       narrow={[340, 330]}
       draw={(narrow) => {
-        const [left, right] = narrow ? [16, 322] : [40, 722];
-        const [ground, zero, long] = narrow ? [220, 280, 158] : [202, 256, 158];
+        const [left, right] = narrow ? [22, 316] : [48, 716];
+        const [ground, zero, long] = narrow ? [220, 284, 156] : [200, 258, 152];
         const last = 7;
-        const count = narrow ? 49 : 105;
         const x = (t: number) => left + ((right - left) * t) / last;
         const lean = (t: number) => twice(pushed.lean, t) * 0.62;
-        const tip = (t: number): [number, number] => [
-          x(t) + long * Math.sin(lean(t)),
-          ground - long * Math.cos(lean(t)),
-        ];
-        const times = Array.from({ length: count }, (_, i) => (i * last) / (count - 1));
+        const at = (t: number) => tip(x(t), ground, long, lean(t));
+        const times = steps(0, last, narrow ? 36 : 71);
         // The moment that is marked: the furthest lean after the first push.
         const now = times.reduce((most, t) => (t < SECOND && lean(t) > lean(most) ? t : most), 0);
-        const mass = tip(now);
-        const arc = 62;
-        let bars = "";
-        for (let t = 0; t <= last + 0.001; t += 0.05)
-          bars += `${bars ? "L" : "M"}${n(x(t))} ${n(zero - twice(pushed.steer, t) * 62)}`;
-        const force = (start: number, side: number) => {
-          const [toX, toY] = tip(start + 0.12);
-          const to: [number, number] = [toX, toY - 16];
-          const from: [number, number] = [toX - side * (narrow ? 30 : 42), toY - 16];
-          return { from, to, name: [from[0] - side * 10, toY - 10] };
+        const mass = at(now);
+        const arc = 74;
+        const force = (start: number, side: number): [Point, Point] => {
+          const [toX, high] = at(start);
+          const toY = high - 15;
+          return [
+            [toX - side * (narrow ? 32 : 50), toY],
+            [toX - side * 5, toY],
+          ];
         };
         const forces = [force(FIRST, 1), force(SECOND, -1)];
         return (
           <>
-            <path className="axis" d={`M${left - 14} ${ground}H${right + 14}`} />
-            {times.map((t) => (
-              <path
-                key={t}
-                className="thin"
-                d={`M${n(x(t))} ${ground}L${tip(t).map(n).join(" ")}`}
-              />
-            ))}
-            <g className="blue">
-              {times.map((t) => (
-                <circle key={t} cx={n(tip(t)[0])} cy={n(tip(t)[1])} r={2} />
-              ))}
-            </g>
-            <path className="dashed" d={`M${n(x(now))} ${ground}V${ground - long - 12}`} />
-            <path className="line" d={`M${n(x(now))} ${ground}L${mass.map(n).join(" ")}`} />
+            <path className="axis" d={`M${left - 14} ${ground}H${right + 24}`} />
+            <Row x={x} lean={lean} ground={ground} long={long} times={times} marked={now} />
+            <path className="dashed" d={`M${n(x(now))} ${ground}V${ground - long - 14}`} />
+            <path className="line" d={trace([[x(now), ground], mass])} />
             <path
               className="line"
-              d={`M${n(x(now))} ${ground - arc}A${arc} ${arc} 0 0 1 ${n(x(now) + arc * Math.sin(lean(now)))} ${n(ground - arc * Math.cos(lean(now)))}`}
+              d={trace(steps(0, lean(now), 16).map((angle) => tip(x(now), ground, arc, angle)))}
             />
-            <g className="blue">
-              <circle className="cut" cx={n(mass[0])} cy={n(mass[1])} r={6} />
-              <Arrow from={[mass[0], mass[1] + 6]} to={[mass[0], mass[1] + 58]} />
-              <text className="symbol halo" x={n(mass[0] + 8)} y={n(mass[1] + 52)}>
-                mg
-              </text>
-            </g>
-            <text
-              className="symbol halo"
-              x={n(x(now) + (arc + 17) * Math.sin(lean(now) / 2) - 4)}
-              y={n(ground - arc - 10)}
+            <Symbol
+              x={x(now) + (arc + 14) * Math.sin(lean(now) / 2)}
+              y={ground - arc - 9}
+              end="middle"
             >
               θ
-            </text>
-            {forces.map(({ from, to, name }, i) => (
+            </Symbol>
+            <g className="blue">
+              <Arrow from={mass} to={[mass[0], mass[1] + 60]} />
+              <circle className="cut" cx={n(mass[0])} cy={n(mass[1])} r={7} />
+              <Symbol x={mass[0] + 9} y={mass[1] + 57}>
+                mg
+              </Symbol>
+            </g>
+            {forces.map(([from, to], i) => (
               <g key={i}>
                 <Arrow from={from} to={to} />
-                <text className="symbol halo" x={n(name[0])} y={n(name[1])} textAnchor="middle">
+                <Symbol x={from[0]} y={from[1] - 9} end="middle">
                   F
-                </text>
+                </Symbol>
               </g>
             ))}
-            <path className="dotted" d={`M${left} ${zero}H${right}`} />
+            <path className="dashed" d={`M${left - 14} ${zero}H${right + 24}`} />
             <g className="orange">
-              <path className="line" d={bars} />
-              <text className="symbol" x={left} y={zero - 10}>
+              <path
+                className="line"
+                d={trace(
+                  steps(0, last, 141).map((t): Point => [x(t), zero - twice(pushed.steer, t) * 62]),
+                )}
+              />
+              <Symbol x={left - 12} y={zero - 9}>
                 δ
-              </text>
+              </Symbol>
             </g>
-            <text className="symbol soft" x={right + 14} y={ground + 18} textAnchor="end">
+            <Symbol x={right + 24} y={ground + 19} end="end" className="soft">
               t
-            </text>
+            </Symbol>
           </>
         );
       }}
@@ -212,58 +231,98 @@ const drop = (() => {
   return all;
 })();
 
+/** The same moments twice: as lines from the ground to the weight, and as points on a curve. */
 export function LetGo({ children }: Caption) {
+  const times = steps(0, 1.6, 17);
   return (
-    <Moving
-      label="A bike standing still is let go one degree off upright. For a second almost nothing happens, then it drops. A curve beside it shows the lean against time"
-      size={[640, 220]}
-      narrow={[350, 380]}
-      from={1.75}
-      draw={(t, narrow) => {
-        const now = clamp((t % 4.6) - 0.4, 0, 1.68);
-        const back = between(t % 4.6, 3.7, 4.4);
-        const lean = at(drop, now) * (1 - back);
-        const [left, right, top, base] = narrow ? [4, 336, 220, 350] : [350, 624, 30, 180];
+    <Drawing
+      label="Thin lines from one point on the ground, one for every tenth of a second. The first ten lie close together near the vertical, the rest spread out faster and faster. Beside them the same angles as a curve against time: flat for a second, then steep"
+      size={[640, 226]}
+      narrow={[350, 420]}
+      draw={(narrow) => {
+        const [foot, ground, long] = narrow ? [100, 184, 168] : [40, 190, 170];
+        const [left, right, top, base] = narrow ? [36, 340, 236, 392] : [316, 628, 22, 190];
         const px = (s: number) => left + ((right - left) * s) / 1.7;
-        const py = (a: number) => base - ((base - top) * degrees(a)) / 90;
-        let d = "";
-        for (let s = 0; s <= now + 0.001; s += 0.02)
-          d += `${d ? "L" : "M"}${n(px(s))} ${n(py(at(drop, s)))}`;
-        d += `L${n(px(now))} ${n(py(at(drop, now)))}`;
+        const py = (angle: number) => base - ((base - top) * degrees(angle)) / 90;
+        const half = drop.findIndex((lean) => lean > Math.PI / 4) * STEP;
         return (
           <>
-            <path className="faint" d={narrow ? "M20 170H330" : "M10 180H300"} />
-            <Leaning x={narrow ? 130 : 112} y={narrow ? 170 : 180} lean={lean} size={1.15} />
-            <path className="faint" d={`M${left} ${base}H${right}`} />
+            <path className="axis" d={`M${foot - 34} ${ground}H${foot + long + 24}`} />
+            <path className="dashed" d={`M${foot} ${ground}V${ground - long - 8}`} />
+            {times.map((t) => (
+              <path
+                key={t}
+                className="thin"
+                d={trace([[foot, ground], tip(foot, ground, long, at(drop, t))])}
+              />
+            ))}
+            <path
+              className="line"
+              d={trace([[foot, ground], tip(foot, ground, long, Math.PI / 4)])}
+            />
+            <Symbol x={foot + 30} y={ground - 82} end="middle">
+              θ
+            </Symbol>
+            <path
+              className="line"
+              d={trace(steps(0, Math.PI / 4, 16).map((angle) => tip(foot, ground, 72, angle)))}
+            />
+            <path className="axis" d={`M${left} ${base}H${right}M${left} ${base}V${top - 6}`} />
+            {[45, 90].map((angle) => (
+              <g key={angle}>
+                <path
+                  className="dashed"
+                  d={`M${left} ${n(py((angle * Math.PI) / 180))}H${right}`}
+                />
+                <text
+                  className="note"
+                  x={left - 8}
+                  y={n(py((angle * Math.PI) / 180) + 5)}
+                  textAnchor="end"
+                >
+                  {angle}°
+                </text>
+              </g>
+            ))}
             {[0, 0.5, 1, 1.5].map((s) => (
               <text
                 key={s}
                 className="note"
                 x={n(px(s))}
-                y={base + 21}
+                y={base + 22}
                 textAnchor={s ? "middle" : "start"}
               >
                 {s ? s : "0 s"}
               </text>
             ))}
-            {[45, 90].map((a) => (
-              <g key={a}>
-                <path className="dotted" d={`M${left} ${n(py((a * Math.PI) / 180))}H${right}`} />
-                <text className="note" x={left} y={n(py((a * Math.PI) / 180) - 6)}>
-                  {a}°
-                </text>
-              </g>
-            ))}
-            <g className="blue" style={{ opacity: n((1 - back) * between(t % 4.6, 0, 0.35)) }}>
-              <path className="line" d={d} />
-              <circle cx={n(px(now))} cy={n(py(at(drop, now)))} r={4.5} />
+            <g className="blue">
+              <path
+                className="line"
+                d={trace(steps(0, 1.6, 81).map((t): Point => [px(t), py(at(drop, t))]))}
+              />
+              {times.map((t) => {
+                const [mx, my] = tip(foot, ground, long, at(drop, t));
+                return (
+                  <g key={t}>
+                    <circle cx={n(mx)} cy={n(my)} r={2.4} />
+                    <circle cx={n(px(t))} cy={n(py(at(drop, t)))} r={2.4} />
+                  </g>
+                );
+              })}
+              <circle
+                className="cut"
+                cx={n(tip(foot, ground, long, Math.PI / 4)[0])}
+                cy={n(tip(foot, ground, long, Math.PI / 4)[1])}
+                r={6}
+              />
+              <circle className="cut" cx={n(px(half))} cy={n(py(Math.PI / 4))} r={6} />
             </g>
           </>
         );
       }}
     >
       {children}
-    </Moving>
+    </Drawing>
   );
 }
 
@@ -271,48 +330,45 @@ const tipped: State = [0.045, 0, 0, 0];
 const locked = ride(tipped, 0, 3, true);
 const free = ride(tipped, 5, 6);
 
-/** The same small lean three times. Only the one whose bars can turn comes back. */
+/** The same small lean three times, let go together. Only the one whose bars can turn comes back. */
 export function BarsLocked({ children }: Caption) {
   const three = [
-    { run: locked, words: ["standing still"] },
-    { run: locked, words: ["18 km/h,", "bars locked"] },
-    { run: free, words: ["18 km/h,", "bars free"] },
+    { run: locked, words: "standing still" },
+    { run: locked, words: "18 km/h, bars locked" },
+    { run: free, words: "18 km/h, bars free" },
   ];
+  const last = 3.1;
   return (
     <Moving
-      label="Three bikes start with the same small lean. The one standing still and the one rolling with locked bars fall over together. The third, whose bars are free, comes back up"
-      size={[640, 216]}
-      narrow={[350, 216]}
-      from={2.05}
+      label="Three rows of thin lines standing on a time axis, all starting with the same small lean. In the first two, standing still and rolling with the bars locked, the lines tip over in the same way and lie flat after a second and a half. In the third, with the bars free, they come back upright"
+      size={[640, 158]}
+      narrow={[350, 420]}
+      once={4.6}
       draw={(t, narrow) => {
-        const now = (t % 5.6) - 0.5;
-        const back = between(now, 4.1, 4.8);
-        const width = narrow ? 350 : 640;
+        const now = clamp(t - 0.7, 0, last);
+        const wide = narrow ? 336 : 200;
         return three.map(({ run, words }, i) => {
-          const x = (width * (i + 0.5)) / 3 - (i < 2 ? (narrow ? 22 : 40) : 0);
+          const [left, ground] = narrow ? [8, 96 + i * 140] : [4 + i * 216, 104];
+          const x = (s: number) => left + 10 + ((wide - (narrow ? 60 : 26)) * s) / last;
+          const lean = (s: number) => leaning(run, s);
+          const flat = steps(0, last, 311).find((s) => Math.abs(lean(s)) >= 1.4) ?? last;
+          const until = Math.min(now, flat);
+          const seen = steps(0, last, narrow ? 45 : 32).filter((s) => s <= until);
+          const mass = tip(x(until), ground, 82, lean(until));
           return (
             <g key={i}>
-              <path
-                className="faint"
-                d={`M${n((width * i) / 3 + 6)} 150H${n((width * (i + 1)) / 3 - 6)}`}
-              />
-              <Leaning
-                x={x}
-                y={150}
-                lean={leaning(run, Math.max(0, now)) * (1 - back) + 0.045 * back}
-                size={narrow ? 0.78 : 1}
-              />
-              {words.map((word, k) => (
-                <text
-                  key={k}
-                  className="note"
-                  x={n((width * (i + 0.5)) / 3)}
-                  y={176 + k * 20}
-                  textAnchor="middle"
-                >
-                  {word}
-                </text>
-              ))}
+              <path className="axis" d={`M${left} ${ground}H${left + wide}`} />
+              <Row x={x} lean={lean} ground={ground} long={82} times={[...seen, until]} />
+              <path className="line" d={trace([[x(until), ground], mass])} />
+              <g className="blue">
+                <circle className="cut" cx={n(mass[0])} cy={n(mass[1])} r={6.5} />
+              </g>
+              <text className="note" x={left} y={ground + 26}>
+                {words}
+              </text>
+              <Symbol x={left + wide} y={ground + 20} end="end" className="soft">
+                t
+              </Symbol>
             </g>
           );
         });
@@ -324,70 +380,65 @@ export function BarsLocked({ children }: Caption) {
 }
 
 const speeds = [
-  { v: 3.5, name: "12.6 km/h", end: "falls" },
+  { v: 3.5, name: "12.6 km/h", end: "falls", tone: "red" },
   { v: 5, name: "18 km/h", end: "stands up" },
   { v: 8, name: "28.8 km/h", end: "slowly tips in" },
 ].map((one) => ({ ...one, run: ride([0, 0, 0.55, 0], one.v, 9) }));
 
-/** The same push at three speeds. */
+/** The same push at three speeds: the lean against time. */
 export function ThreeSpeeds({ children }: Caption) {
-  const row = 108;
   const last = 7;
   return (
-    <Moving
-      label="The same push at three speeds, with the lean drawn over seven seconds. At 12.6 kilometres an hour the bike sways wider and wider and falls. At 18 it settles. At 28.8 it stops swaying at once but leans a little more every second"
-      size={[640, 336]}
-      narrow={[350, 336]}
-      from={5.4}
-      draw={(t, narrow) => {
-        const now = clamp((t % 10) - 0.4, 0, last);
-        const back = between(t % 10, 9, 9.6);
-        const left = narrow ? 84 : 180;
-        const right = narrow ? 344 : 632;
-        const x = (s: number) => left + ((right - left) * s) / last;
-        return speeds.map(({ run, name, end }, i) => {
-          const y = 58 + i * row;
-          const until = Math.min(now, run.down);
-          let d = "";
-          for (let s = 0; s <= until; s += 0.03)
-            d += `${d ? "L" : "M"}${n(x(s))} ${n(y - at(run.lean, s) * 84)}`;
-          d += `L${n(x(until))} ${n(y - at(run.lean, until) * 84)}`;
-          const fell = now > run.down;
-          const lean = leaning(run, now) * (1 - back);
+    <Drawing
+      label="Three curves of the lean against time, after the same push at three speeds. At 12.6 kilometres an hour it swings wider and wider until the bike falls. At 18 the swings die away. At 28.8 there are none, but the lean grows a little more every second"
+      size={[640, 316]}
+      narrow={[350, 316]}
+      draw={(narrow) => {
+        const [left, right] = narrow ? [4, 330] : [6, 614];
+        const x = (t: number) => left + ((right - left) * t) / last;
+        return speeds.map(({ run, name, end, tone }, i) => {
+          const zero = 62 + i * 112;
+          const until = Math.min(last, run.down);
+          const spot = (t: number): Point => [x(t), zero - at(run.lean, t) * 92];
+          const [ex, ey] = spot(until);
           return (
             <g key={name}>
-              <Leaning x={narrow ? 34 : 60} y={y + 42} lean={-lean} size={0.72} />
-              <path className="faint" d={`M${left} ${y}H${right}`} />
-              <text className="note" x={left} y={y - 36}>
+              <path className="axis" d={`M${left} ${zero}H${right + 16}`} />
+              <text className="note" x={left} y={zero - 46}>
                 {name}
               </text>
-              <g
-                className={fell ? "red" : "blue"}
-                style={{ opacity: n((1 - back) * between(t % 10, 0, 0.35)) }}
-              >
-                <path className="line" d={d} />
-                <circle cx={n(x(until))} cy={n(y - at(run.lean, until) * 84)} r={4} />
+              <g className={tone ?? "blue"}>
+                {steps(0, last, narrow ? 71 : 106)
+                  .filter((t) => t < until)
+                  .map((t) => (
+                    <path key={t} className="thin" d={trace([[x(t), zero], spot(t)])} />
+                  ))}
+                <path
+                  className="line"
+                  d={trace(steps(0, until, Math.ceil(until * 24)).map(spot))}
+                />
+                <circle className="cut" cx={n(ex)} cy={n(ey)} r={6} />
                 <text
                   className="note strong"
-                  x={right}
-                  y={y - 36}
-                  textAnchor="end"
-                  style={{
-                    fillOpacity: n(
-                      i ? between(now, 4.5, 5.2) : between(now, run.down, run.down + 0.5),
-                    ),
-                  }}
+                  x={tone ? n(ex + 16) : right + 16}
+                  y={n(tone ? ey + 5 : zero - 46)}
+                  textAnchor={tone ? "start" : "end"}
                 >
                   {end}
                 </text>
               </g>
+              {i === 2 && (
+                <Symbol x={right + 16} y={zero + 20} end="end" className="soft">
+                  t
+                </Symbol>
+              )}
             </g>
           );
         });
       }}
     >
       {children}
-    </Moving>
+    </Drawing>
   );
 }
 
@@ -412,53 +463,68 @@ const corner = (() => {
   return { lean, weight, tyres, seconds };
 })();
 
+/** From above: the way of the tyres and the way of the weight, joined at equal steps in time. */
 export function WrongWayFirst({ children }: Caption) {
   return (
     <Moving
-      label="From above, the tyres first swing out to the left, then cross under the weight and turn right. From behind, the bike tips to the right while its tyres go left"
+      label="Two curves seen from above, joined by thin lines at equal steps in time. The orange one, the tyres, first bends out to the left, then crosses under the blue one, the weight, which goes to the right from the start. Both end up turning right"
       size={[640, 236]}
-      narrow={[350, 330]}
-      from={1.42}
+      narrow={[350, 250]}
+      once={4.4}
       draw={(t, narrow) => {
-        const cycle = t % 5;
-        const now = clamp(cycle - 0.3, 0, corner.seconds);
-        const out = 1 - between(cycle, 4.2, 4.7);
-        const seen = between(cycle, 0, 0.25) * out;
-        const [left, y] = narrow ? [6, 222] : [250, 58];
-        const long = (narrow ? 330 : 380) / corner.seconds;
-        const side = narrow ? 100 : 170;
-        const line = (values: number[]) => {
-          let d = "";
-          for (let s = 0; s <= now; s += 0.02)
-            d += `${d ? "L" : "M"}${n(left + s * long)} ${n(y + at(values, s) * side)}`;
-          return `${d}L${n(left + now * long)} ${n(y + at(values, now) * side)}`;
-        };
-        const lean = at(corner.lean, now);
-        const shift = at(corner.tyres, now);
-        const [bx, by] = narrow ? [150, 160] : [96, 196];
+        // Slower than it happens, and at an even pace along the way.
+        const begin = 0.32;
+        const now = begin + clamp((t - 0.5) / 3.2) * (corner.seconds - begin);
+        const [left, right, y, side] = narrow ? [8, 330, 66, 164] : [8, 610, 60, 164];
+        const x = (s: number) => left + ((right - left) * (s - begin)) / (corner.seconds - begin);
+        const tyre = (s: number): Point => [x(s), y + at(corner.tyres, s) * side];
+        const weight = (s: number): Point => [x(s), y + at(corner.weight, s) * side];
+        const so = steps(begin, now, 60);
+        // Each name comes when its curve has passed.
+        const name = (s: number) => n(between(now, s + 0.08, s + 0.3));
+        const [high, low] = [0.95, 1.05];
+        const [from, to] = [tyre(now), weight(now)];
         return (
           <>
-            <path className="faint" d={narrow ? "M20 160H330" : "M4 196H206"} />
-            <g style={{ opacity: n(seen) }}>
-              <Leaning x={bx + Math.min(shift, 0.3) * 120} y={by} lean={lean} size={1.1} />
-            </g>
-            <path className="dotted" d={`M${left} ${y}H${narrow ? 344 : 634}`} />
-            <text className="note" x={narrow ? 344 : 634} y={y - 12} textAnchor="end">
+            <path className="dashed" d={`M0 ${y}H${narrow ? 350 : 640}`} />
+            <text className="note" x={narrow ? 350 : 640} y={y - 12} textAnchor="end">
               straight on
             </text>
-            <g style={{ opacity: n(seen) }}>
-              <g className="blue">
-                <path className="line" d={line(corner.weight)} />
-                <circle
-                  cx={n(left + now * long)}
-                  cy={n(y + at(corner.weight, now) * side)}
-                  r={4.5}
-                />
-              </g>
-              <g className="orange">
-                <path className="line" d={line(corner.tyres)} />
-                <circle cx={n(left + now * long)} cy={n(y + shift * side)} r={4.5} />
-              </g>
+            {steps(begin, corner.seconds, narrow ? 34 : 56)
+              .filter((s) => s <= now)
+              .map((s) => (
+                <path key={s} className="thin" d={trace([tyre(s), weight(s)])} />
+              ))}
+            <g className="blue">
+              <path className="line" d={trace(so.map(weight))} />
+            </g>
+            <g className="orange">
+              <path className="line" d={trace(so.map(tyre))} />
+            </g>
+            <path className="line" d={trace([from, to])} />
+            <g className="blue">
+              <circle className="cut" cx={n(to[0])} cy={n(to[1])} r={6.5} />
+              <text
+                className="note strong"
+                x={n(x(low))}
+                y={n(weight(low)[1] + 30)}
+                textAnchor="end"
+                style={{ fillOpacity: name(low) }}
+              >
+                weight
+              </text>
+            </g>
+            <g className="orange">
+              <circle className="cut" cx={n(from[0])} cy={n(from[1])} r={6.5} />
+              <text
+                className="note strong"
+                x={n(x(high))}
+                y={n(tyre(high)[1] - 14)}
+                textAnchor="middle"
+                style={{ fillOpacity: name(high) }}
+              >
+                tyres
+              </text>
             </g>
           </>
         );
@@ -469,67 +535,87 @@ export function WrongWayFirst({ children }: Caption) {
   );
 }
 
-/** On a circle of 80 metres, how far a bike leans at each speed, and what the tyres must hold. */
+/** On a circle of 80 metres: the pull to the outside at five speeds, and the lean it asks for. */
 export function HowFar({ children }: Caption) {
+  const all = [40, 60, 80, 101, 120].map((speed) => ({
+    speed,
+    pull: (speed / 3.6) ** 2 / (G * 80),
+  }));
   return (
-    <Moving
-      label="A bike on a circle of 80 metres leans further the faster it goes: 9 degrees at 40 kilometres an hour, 45 at 101, 55 at 120. The sideways push on the tyres grows from 0.16 to 1.4 times its weight"
-      size={[640, 230]}
-      narrow={[350, 330]}
-      from={4.1}
-      draw={(t, narrow) => {
-        const speed = 80 - 40 * Math.cos((t * Math.PI * 2) / 11);
-        const pull = (speed / 3.6) ** 2 / (G * 80);
-        const lean = Math.atan(pull);
-        const [x, y] = narrow ? [110, 176] : [150, 200];
-        const size = 1.25;
-        const high = 82 * size;
-        const [wx, wy] = [x + Math.sin(lean) * high, y - Math.cos(lean) * high];
-        const unit = 58;
-        const rows = [
-          [`${Math.round(speed)} km/h`, "on a circle of 80 m"],
-          [`${Math.round(degrees(lean))}°`, "of lean"],
-          [`${pull.toFixed(2)}`, "times its weight, sideways"],
-        ];
-        const arrow = (toX: number, toY: number) => {
-          const long = Math.hypot(toX - wx, toY - wy) || 1;
-          const [ux, uy] = [(toX - wx) / long, (toY - wy) / long];
-          return `M${n(wx)} ${n(wy)}L${n(toX)} ${n(toY)}M${n(toX - ux * 7 - uy * 4)} ${n(toY - uy * 7 + ux * 4)}L${n(toX)} ${n(toY)}L${n(toX - ux * 7 + uy * 4)} ${n(toY - uy * 7 - ux * 4)}`;
-        };
+    <Drawing
+      label="Five lines from one point on the ground up to a level line, one for each speed. The further along the level line, the harder the pull to the outside, and the further the line leans: 9 degrees at 40 kilometres an hour, 19 at 60, 32 at 80, 45 at 101, 55 at 120. The one at 45 degrees is marked, with its weight pulling down and an equal pull to the outside"
+      size={[640, 304]}
+      narrow={[350, 290]}
+      draw={(narrow) => {
+        const [foot, unit, ground] = narrow ? [44, 176, 262] : [170, 196, 280];
+        const high = ground - unit;
+        const top = ({ pull }: { pull: number }): Point => [foot + unit * pull, high];
+        const marked = all[3];
+        const mass = top(marked);
+        const lean = Math.atan(marked.pull);
+        const right = narrow ? 346 : 520;
         return (
           <>
-            <path className="faint" d={narrow ? "M10 176H340" : "M10 200H380"} />
-            <Leaning x={x} y={y} lean={lean} size={size} />
-            <path className="dotted" d={`M${x} ${y}L${n(wx)} ${n(wy)}`} />
-            <g className="blue">
-              <circle cx={n(wx)} cy={n(wy)} r={5.5} />
-              <path className="line" d={arrow(wx, wy + unit)} />
-              <path className="line" d={arrow(wx - unit * pull, wy)} />
-            </g>
-            {rows.map(([value, text], i) => (
-              <g key={i}>
+            <path className="axis" d={`M${foot - 40} ${ground}H${right}`} />
+            <path className="dashed" d={`M${foot} ${ground}V${high}H${right}`} />
+            {all.map((one) => (
+              <g key={one.speed}>
+                <path
+                  className={one === marked ? "line" : "thin"}
+                  d={trace([[foot, ground], top(one)])}
+                />
                 <text
-                  className="number"
-                  x={narrow ? 76 : 440}
-                  y={(narrow ? 226 : 62) + i * (narrow ? 34 : 54)}
-                  textAnchor={narrow ? "end" : "start"}
+                  className={one === marked ? "note strong" : "note"}
+                  x={n(top(one)[0])}
+                  y={high - 40}
+                  textAnchor="middle"
                 >
-                  {value}
+                  {one.speed}
                 </text>
                 <text
-                  className="note"
-                  x={narrow ? 90 : 440}
-                  y={(narrow ? 226 : 82) + i * (narrow ? 34 : 54)}
+                  className={one === marked ? "note strong" : "note"}
+                  x={n(top(one)[0] + 2)}
+                  y={high - 18}
+                  textAnchor="middle"
                 >
-                  {text}
+                  {Math.round(degrees(Math.atan(one.pull)))}°
                 </text>
+                {one !== marked && <circle cx={n(top(one)[0])} cy={high} r={2.6} />}
               </g>
             ))}
+            {!narrow && (
+              <>
+                <text className="note" x={foot - 24} y={high - 40} textAnchor="end">
+                  km/h
+                </text>
+                <Symbol x={foot - 24} y={high - 17} end="end" className="soft">
+                  θ
+                </Symbol>
+              </>
+            )}
+            <path
+              className="line"
+              d={trace(steps(0, lean, 16).map((angle) => tip(foot, ground, 64, angle)))}
+            />
+            <Symbol x={foot + 30} y={ground - 72} end="middle">
+              θ
+            </Symbol>
+            <g className="blue">
+              <Arrow from={mass} to={[mass[0], ground - 1]} />
+              <Arrow from={mass} to={[foot + 1, high]} />
+              <circle className="cut" cx={n(mass[0])} cy={high} r={7} />
+              <Symbol x={mass[0] + 10} y={ground - unit * 0.42}>
+                mg
+              </Symbol>
+              <Symbol x={foot + unit * 0.47} y={high + 24} end="middle">
+                mv²/r
+              </Symbol>
+            </g>
           </>
         );
       }}
     >
       {children}
-    </Moving>
+    </Drawing>
   );
 }

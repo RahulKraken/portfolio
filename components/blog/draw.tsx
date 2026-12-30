@@ -50,4 +50,38 @@ export function along(points: [number, number][], share: number): [number, numbe
   return points[0];
 }
 
+export type Point = [x: number, y: number];
+
+/** A smooth curve: where it starts, the two points it bends towards, and where it ends. */
+export type Bend = [Point, Point, Point, Point];
+
+/**
+ * A curve that leaves one point level (or, with `down`, straight up or down), and arrives at the
+ * other the same way. This is how things here are connected, and the way they travel.
+ */
+export function bend(from: Point, to: Point, down = false, lead = 0.5): Bend {
+  const x = down ? 0 : (to[0] - from[0]) * lead;
+  const y = down ? (to[1] - from[1]) * lead : 0;
+  return [from, [from[0] + x, from[1] + y], [to[0] - x, to[1] - y], to];
+}
+
+/** The path of a curve, for `d`. */
+export const path = ([a, b, c, d]: Bend) => `M${a.map(n)}C${b.map(n)} ${c.map(n)} ${d.map(n)}`;
+
+/** The point some way along a curve. */
+export function on([a, b, c, d]: Bend, share: number): Point {
+  const s = 1 - share;
+  const at = (k: 0 | 1) =>
+    s ** 3 * a[k] + 3 * s ** 2 * share * b[k] + 3 * s * share ** 2 * c[k] + share ** 3 * d[k];
+  return [at(0), at(1)];
+}
+
+/** Points as one line, for `d`. */
+export const trace = (points: Point[]) =>
+  points.map(([x, y], i) => `${i ? "L" : "M"}${n(x)} ${n(y)}`).join("");
+
+/** Equal steps from one number to another, both ends included. */
+export const steps = (from: number, to: number, count: number) =>
+  Array.from({ length: count }, (_, i) => from + ((to - from) * i) / (count - 1));
+
 export type Caption = { children: React.ReactNode };

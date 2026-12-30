@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12-31 — Drawings like physics figures, still, and curved ways between pages
+
+**Decision:** The drawings in the eBPF, map-reduce and bike posts are redrawn in one abstract language: points, thin lines, curves, arrows, plots. No people and no recognizable objects. All stand still except three that explain something happening in time (`TwoWays`, `BarsLocked`, `WrongWayFirst`), which play once. Between pages, pictures and titles travel along a gentle arc, and their size changes on a clock of its own (`components/blog/Shared.tsx`).
+
+**Options considered:** looping drawings; riders and bikes; boxes and arrows; straight movement.
+
+**Chosen and why:** Rahul’s words: "think more like physics diagrams", "don't make real world recognizable objects", "you don't have to put motion in every picture", and "animation looks unnatural because things are flowing in straight line everywhere".
+
+**How to reverse:** revert the commit.
+
 ## 2026-12-31 — Speeding up from rest, slowing into place, never past it
 
 **Decision:** `lib/motion.ts` holds the one curve and three weights the whole site moves with. It writes the variables for the stylesheet, gives the drawings their `ease`, and has a `Follower` for what can be turned around on the way: folds, the dot in the contents, the big picture on List 100. A follower keeps its speed when its target changes. This replaces `app/motion.css`.

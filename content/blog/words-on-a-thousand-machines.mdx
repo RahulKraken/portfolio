@@ -9,7 +9,7 @@ draft: true
 
 What's the most common word in the source code of Linux?
 
-On one computer that's a short program. Read everything, keep a table, add one for every word. Version 6.12 is 86,618 files and 1.5 GB of text, and on the machine behind this post it took 49 seconds.[^machine] The answer is `define`, 5,688,885 times.
+On one computer that's a short program. Read everything, keep a table, add one for every word. Version 6.12 is 86,618 files and 1.5 GB of text, and on the machine behind this post it took 49 seconds.[^machine] The answer is `define`, 5,688,885 times. The picture on top has the six most common ones, in the order they stand in the text, one point for every 100,000. Blue is `define`. Most of it comes from one long stretch, and that's a single driver for graphics cards.
 
 Now do it for a terabyte. At that speed it takes nine hours. In August 2004 Google's machines read 3,288 terabytes for jobs like this one, and that would be three and a half years.[^paper]
 
@@ -33,7 +33,7 @@ machine = crc32(word) % 4
 
 For `define` that gives 0, on every machine, every time. They never talked to each other and they still agree.
 
-<ByWord>What four machines counted in the Linux source, and where it went. The four counts of define all end up in one place.</ByWord>
+<ByWord>What four machines counted in the Linux source, and where it went. The wider the line, the bigger the count. The four counts of define all end up in one place.</ByWord>
 
 ## What do you write?
 
@@ -82,7 +82,7 @@ That's because a finished `map` leaves its pairs on its own disk. Nobody has fet
 
 You can try this on one computer. Here are four workers, each with a folder that plays its disk. After 8 seconds one gets killed and its folder is deleted.
 
-<MachineDied>One bar is one piece of text, 16 MB of it. Red was finished and got lost with the machine. Orange is the same pieces, done again. The dark bars at the end are the adding up.</MachineDied>
+<MachineDied>One stroke is one piece of text, 16 MB of it. Red was finished and got lost with the machine. Orange is the same pieces, done again. The dark strokes at the end are the adding up.</MachineDied>
 
 It took 19.2 seconds, and 13.5 when nobody died. The answer was the same, down to the last word.
 

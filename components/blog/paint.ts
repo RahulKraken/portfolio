@@ -22,6 +22,7 @@ function shapes(node: React.ReactNode): (Shape | string)[] {
 const names: Record<string, string> = {
   className: "class",
   textAnchor: "text-anchor",
+  textLength: "textLength",
   xmlSpace: "xml:space",
 };
 

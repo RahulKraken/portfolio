@@ -11,6 +11,7 @@ import {
 } from "react";
 import { InCard } from "./Card";
 import { painter } from "./paint";
+import { weights } from "@/lib/motion";
 
 const QUIET = "(prefers-reduced-motion: reduce)";
 const NARROW = "(max-width: 640px)";
@@ -43,6 +44,10 @@ function useMedia(query: string) {
  * With a `narrow` size, `draw` is also asked for a layout for phones. The server sends both and the
  * stylesheet shows one, so nothing jumps while the page wakes up.
  *
+ * With `once`, a number of seconds, it plays a single time when it comes into view and stays at its
+ * last frame. That frame is also what the server sends, and what readers who asked for less motion
+ * see until they press Play.
+ *
  * It remembers how far it got, so the small picture in a list and the big one in its post are always
  * at the same moment, and one can turn into the other.
  */
@@ -50,13 +55,15 @@ export function Moving({
   label,
   size,
   narrow,
-  from = 0,
+  once,
+  from = once ?? 0,
   draw,
   children,
 }: {
   label: string;
   size: [width: number, height: number];
   narrow?: [width: number, height: number];
+  once?: number;
   from?: number;
   draw: (seconds: number, narrow: boolean) => React.ReactNode;
   children?: React.ReactNode;
@@ -67,8 +74,9 @@ export function Moving({
   const small = useMedia(NARROW);
   const awake = useContext(InCard);
   const card = awake !== undefined;
-  const playing = card ? awake && !quiet : (choice ?? !quiet);
 
+  const [over, setOver] = useState(false);
+  const playing = card ? awake && !quiet : (choice ?? !quiet) && !over;
   const latest = useRef(draw);
 
   useLayoutEffect(() => {
@@ -83,10 +91,24 @@ export function Moving({
     if (!target || !svg) return;
     const paint = painter(svg);
     const isNarrow = svg.classList.contains("narrow");
-    const place = places.get(label) ?? { seconds: from, speed: 0 };
+    const place = places.get(label) ?? { seconds: once && playing ? 0 : from, speed: 0 };
     places.set(label, place);
+    if (once && quiet && choice === undefined) place.seconds = from;
     const show = () => paint(latest.current(place.seconds, isNarrow));
     if (place.seconds !== from) show();
+
+    // Played again: the old picture fades, and it starts from the beginning.
+    let fresh = 0;
+    if (once && playing && place.seconds >= once) {
+      svg.style.opacity = "0";
+      fresh = window.setTimeout(() => {
+        place.seconds = 0;
+        fresh = 0;
+        show();
+        svg.style.opacity = "";
+        start();
+      }, weights.light * 1000);
+    }
 
     let frame = 0;
     let last = 0;
@@ -94,7 +116,9 @@ export function Moving({
     const tick = (now: number) => {
       const passed = last ? Math.min(now - last, 100) / 1000 : 0;
       last = now;
-      const goal = playing && seen ? 1 : 0;
+      const done = !!once && place.seconds >= once;
+      if (done && playing && !fresh) setOver(true);
+      const goal = playing && seen && !done ? 1 : 0;
       place.speed += (goal - place.speed) * (1 - Math.exp(-passed / 0.14));
       if (goal === 0 && place.speed < 0.004) place.speed = 0;
       if (passed && place.speed) {
@@ -103,28 +127,40 @@ export function Moving({
       }
       frame = goal || place.speed ? requestAnimationFrame(tick) : 0;
     };
-    const watch = new IntersectionObserver(([entry]) => {
-      seen = entry.isIntersecting;
+    const start = () => {
       if (frame) return;
       last = 0;
       frame = requestAnimationFrame(tick);
-    });
+    };
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        seen = entry.isIntersecting;
+        start();
+      },
+      { threshold: once ? 0.7 : 0 },
+    );
     watch.observe(target);
     return () => {
       watch.disconnect();
       cancelAnimationFrame(frame);
+      clearTimeout(fresh);
+      svg.style.opacity = "";
     };
-  }, [playing, small, from, label]);
+  }, [playing, small, from, once, quiet, choice, label]);
 
+  const go = over ? "Play again" : "Play";
   const button = (
     <button
       type="button"
-      aria-label={playing ? "Pause" : "Play"}
+      aria-label={playing ? "Pause" : go}
       data-playing={playing || undefined}
-      onClick={() => setChoice(!playing)}
+      onClick={() => {
+        setOver(false);
+        setChoice(!playing);
+      }}
     >
       <span>Pause</span>
-      <span>Play</span>
+      <span>{go}</span>
     </button>
   );
   const still = { label, from, draw };

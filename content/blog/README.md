@@ -37,10 +37,21 @@ Inside a post:
 Files that start with `_` are never listed and never live. `content/_list-100-filler.md` and
 `public/blog/filler.svg` are filler for List 100. Delete both before the site goes live.
 
-Drawings are in `components/blog/*Figures.tsx`, each built on `Moving`, which plays a drawing only while it is on screen
-and holds it still for readers who ask for less motion. `KernelFigures.tsx` is the one to copy from: it has a second
-layout for phones. The page is ink and grey. Colour is only for pictures and code, only on the thing to follow, and one
-thing keeps its colour through a whole post. The bike, cluster, inference, hearing and music drawings wait there for
-their posts.
+Drawings are in `components/blog/*Figures.tsx`. They look like the figures in a physics book: points, thin lines, curves,
+arrows, angles, axes. Never a person or a thing you could name with the caption covered. The rules:
+
+- A drawing stands still (`Drawing`). It moves (`Moving` with `once`) only if what it explains is a change over time. Then
+  it plays a single time when it comes into view, and its last frame is the whole picture. The opening picture always
+  stands still, because it also travels from the list to the post.
+- One set of parts for all of them: `.line` for what to follow, `.thin` for many lines that belong together, `.axis`,
+  `.dashed` for a line that only helps, `Arrow`, `Bent` for a curved connector, `Mono` for code, `Symbol` for a quantity in
+  slanted letters, `.note` for words, and a `.cut` circle for a point that matters.
+- Things are joined by curves (`bend`), not by ruler lines.
+- The page is ink and grey. Colour is only for pictures and code, only on the thing to follow, and one thing keeps its
+  colour through a whole post.
+- `KernelFigures.tsx` is the one to copy from. Every drawing has a second layout for phones.
+
+The cluster, inference, hearing and music drawings are older than these rules and wait for their posts.
 
 Things move with `ease` and `between` from `draw.tsx`: from rest, up to speed, slowly to a stop, never past their place.
+What goes from one page to the next takes a curved way, see `Shared.tsx`.

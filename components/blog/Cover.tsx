@@ -1,5 +1,6 @@
-import { createElement, ViewTransition } from "react";
+import { createElement } from "react";
 import { Photo } from "./Photo";
+import { Shared } from "./Shared";
 import { cover, type Post } from "@/lib/blog";
 import { pictures } from "@/lib/pictures";
 
@@ -14,9 +15,9 @@ export function CoverMotion({
   children: React.ReactNode;
 }) {
   return (
-    <ViewTransition name={`picture-${post.slug}`} share={`plain-picture ${size}`} default="none">
+    <Shared name={`picture-${post.slug}`} share={`plain-picture ${size}`}>
       {children}
-    </ViewTransition>
+    </Shared>
   );
 }
 

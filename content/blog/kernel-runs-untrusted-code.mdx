@@ -3,7 +3,7 @@ title: How the Linux kernel runs code it doesn't trust
 date: 2026-12-30
 tags: software
 description: eBPF, from the inside
-picture: KernelMemory
+picture: EveryWay
 draft: true
 ---
 
@@ -27,7 +27,7 @@ How can it know that without running it? Let's take the one line all the way thr
 
 There's a lazier option. Let the kernel send a message for every open, and count them outside.
 
-<CopyOrCount>Every square is one file being opened. On top, each one is sent out to your program. Below, they are counted in the kernel and only the number comes out.</CopyOrCount>
+<CopyOrCount>Every point is one file being opened. Either each one is sent out to your program, or they are added up in the kernel and only the number crosses.</CopyOrCount>
 
 For 49 opens nobody cares. For every packet on a network card you care a lot, and that's where this whole thing started. In 1993 two people at Berkeley Lab gave BSD, another Unix, a way to run a tiny filter on each packet inside the kernel, so only the ones you asked for had to be copied out. Linux took the idea over later.[^bpf] When you type `tcpdump port 22` today, that `port 22` is still turned into a little program and handed to the kernel.
 
@@ -145,17 +145,17 @@ Refused, and it tells you why. The notes on the right are how it got there.
 
 This is the verifier. It goes through the program one instruction at a time, and for every register it keeps track of what kind of thing is in there. It can't know the value, and it doesn't need to. After the first call `r0` is a number, any number. After the shift it's a number that fits in 32 bits, and the verifier worked that out by itself. After the lookup it is `map_value_or_null`, a count or nothing. And you can't write to something that may be nothing.
 
-<Refused>The same walk, with only r0 shown. The program never runs. The kernel only keeps track of what each register can be.</Refused>
+<Refused>The same walk, with only r0 shown. Each line is every number a register can hold, and what's marked is where r0 can still be. The program never runs.</Refused>
 
 Now put the `if` back. It looks like it's there for the processor, and it is, but the verifier reads it too. If `r0` is zero we go one way, otherwise the other way. So on one side `r0` is surely nothing, and on the other side it's surely a count. The "or null" is gone, and the write is fine.
 
-<TwoWays>An if splits the walk. The kernel follows one side to the end, comes back, and follows the other. On the right it knows for sure that there is a count to add to.</TwoWays>
+<TwoWays>An if splits the walk. The kernel follows one side to the end, comes back, and follows the other. On the lower side it knows for sure that there is a count to add to.</TwoWays>
 
-It walks both sides, 23 instructions in all, and lets the program in. The other rules work the same way. Reading a register you never set is refused. So is reading past your 512 bytes of stack, or reaching past the end of a map value.[^errors] In the picture on top, the orange squares are those 512 bytes, eight to a square, and the blue ones are counts in the map. That's all this program gets to touch, and the verifier has made sure of it for every way through before the first run.
+It walks both sides, 23 instructions in all, and lets the program in. The other rules work the same way. Reading a register you never set is refused. So is reading past your 512 bytes of stack, or reaching past the end of a map value.[^errors] Those 512 bytes and the counts in the map are all this program gets to touch, and the verifier has made sure of it for every way through before the first run.
 
 ## Doesn't that take forever?
 
-It should. Every `if` can double the number of ways through. Ten of them make 1,024 ways, forty make a trillion.
+It should. Every `if` can double the number of ways through. The picture on top has six, and that's 64 ways already. Orange is one of them. The red one does something it shouldn't, and one of those is enough to refuse the whole program. Ten ifs make 1,024 ways, forty make a trillion.
 
 What saves it is that most of those ways stop being different. Say you're at instruction 80 and you've been here before, and nothing that matters from here on has changed. Then you already know how it ends, and you can turn back.
 
@@ -215,7 +215,7 @@ The kernel promises that your program won't hurt it. It never said the program i
 
 The table has room for 1,024 processes and nothing ever leaves it. Start 1,100 short ones and the next Python isn't counted at all. The kernel did return an error for that. We threw it away.
 
-<FullTable>One square is one process. Nothing removes a process that has finished, so the table fills up and stays full.</FullTable>
+<FullTable>Processes started, against processes in the table. Nothing removes one that has finished, so after 1,024 the table is full, and every new one is left out.</FullTable>
 
 Then there's the `if` we were so careful about. Two threads of a brand new process can both look, and both find nothing. Both try to put in a 1, `BPF_NOEXIST` lets only the first one succeed, and the other open is lost. A small program that opens four files from four threads at the same moment should always say 4. In 500 runs it said 4 only 42 times, and 325 times it said 1. The fix is to look again when the update fails, and add to what the other thread put there.
 
