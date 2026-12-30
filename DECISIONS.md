@@ -2,7 +2,7 @@
 
 ## 2026-12-30 — Plain front page, 3D room moves to /room
 
-**Decision:** `/` is a plain page laid out like a researcher’s homepage: name, a short introduction, a photo, and a row of links. White background, black text, ordinary blue links. Beside it are `/blog` (empty until Rahul writes something), `/list-100`, and `/obsessions`. The 3D studio moves to `/room`, with one “Home” link added to its menu. `/notes` and old essay URLs redirect to `/blog`; `/track`, `/strength`, `/music`, `/building`, and `/engineering` redirect to `/room`.
+**Decision:** `/` is a plain page laid out like a researcher’s homepage: name, a short introduction, a portrait in newsprint dots, and a row of links. White background, black text, ordinary blue links. Beside it are `/blog` (empty until Rahul writes something), `/list-100`, and `/obsessions`. The 3D studio moves to `/room`, with one “Home” link added to its menu. `/notes` and old essay URLs redirect to `/blog`; `/track`, `/strength`, `/music`, `/building`, and `/engineering` redirect to `/room`.
 
 **Options considered:** keeping the 3D room as the front page; plain black and white; a drawn story line; coloured headers; two quieter versions.
 

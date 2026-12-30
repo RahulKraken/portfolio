@@ -35,15 +35,15 @@ export default function HomePage() {
           </Link>
         </p>
       </div>
-      {/* stand-in from the photos already on the site, until there is a portrait */}
+      {/* his face as newsprint dots, redrawn from the ripple portrait in app/opengraph-image.jpg */}
       <Image
         className="plain-photo"
-        src="/photos/track-337.jpg"
-        alt="Rahul on the Panigale V2 S at the Madras International Circuit"
-        width={1286}
-        height={2000}
-        sizes="270px"
+        src="/portrait.svg"
+        alt="Portrait of Rahul drawn in black dots"
+        width={457}
+        height={601}
         loading="eager"
+        unoptimized
       />
     </div>
   );

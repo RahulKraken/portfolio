@@ -3,7 +3,8 @@ import { Fragment } from "react";
 
 export const metadata: Metadata = {
   title: "List 100",
-  description: "100 as shorthand for meaningful repetition — not a leaderboard.",
+  description:
+    "100 as shorthand for meaningful repetition — not a leaderboard.",
 };
 
 /** Position in the run of 100, and the word that stands there instead of the number. */
@@ -29,9 +30,7 @@ export default function List100Page() {
       </p>
       <p className="plain-hundred" aria-hidden>
         {Array.from({ length: 100 }, (_, i) => i + 1).map((n) => (
-          <Fragment key={n}>
-            {words[n] ? <b>{words[n]}</b> : n}{" "}
-          </Fragment>
+          <Fragment key={n}>{words[n] ? <b>{words[n]}</b> : n} </Fragment>
         ))}
       </p>
       <p className="plain-lead">
