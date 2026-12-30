@@ -874,6 +874,21 @@ body:has(.plain) {
   stroke-opacity: 0.8;
 }
 
+/* Everything joined to everything: each line hardly there, all of them a texture. */
+.plain-moving .weave {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.6;
+  stroke-opacity: 0.1;
+}
+
+.plain-moving .again {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-opacity: 0.6;
+}
+
 .plain-moving .strong-line {
   stroke-width: 2.4;
 }
