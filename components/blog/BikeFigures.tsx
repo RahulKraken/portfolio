@@ -1,6 +1,7 @@
 "use client";
 
 import { between, clamp, ease, n, type Caption } from "./draw";
+import { Arrow, Drawing } from "./Drawing";
 import { Moving } from "./Moving";
 
 /* Orange is the tyres, blue is the weight and how it leans, red is a bike on the ground.
@@ -68,49 +69,17 @@ const leaning = (run: Ride, t: number) => {
   return Math.sign(last) * Math.min(1.42, Math.abs(last) + Math.abs(rate) * more + 3 * more * more);
 };
 
-/** A rider from behind, turned about the point where the tyres touch the ground. */
-function Rider({
-  x,
-  y,
-  lean,
-  size = 1,
-  weight,
-}: {
-  x: number;
-  y: number;
-  lean: number;
-  size?: number;
-  weight?: boolean;
-}) {
-  // Lying down, it rests on its side and not on the middle of the tyre.
-  const up = 17 * size * Math.sin(Math.min(Math.abs(lean), Math.PI / 2)) ** 6;
+/** The bike seen from behind, down to what matters: a line from the ground to its weight. */
+function Leaning({ x, y, lean, size = 1 }: { x: number; y: number; lean: number; size?: number }) {
+  const long = 82 * size;
+  const [mx, my] = [x + long * Math.sin(lean), y - long * Math.cos(lean)];
   return (
-    <g transform={`translate(${n(x)} ${n(y - up)}) rotate(${n(degrees(lean))}) scale(${size})`}>
-      <g className="orange">
-        <rect className="ring" x={-8} y={-52} width={16} height={52} rx={8} />
-        <rect
-          className="fill"
-          x={-8}
-          y={-52}
-          width={16}
-          height={52}
-          rx={8}
-          style={{ fillOpacity: 0.2 }}
-        />
+    <>
+      <path className="line" d={`M${n(x)} ${n(y)}L${n(mx)} ${n(my)}`} />
+      <g className="blue">
+        <circle className="cut" cx={n(mx)} cy={n(my)} r={6} />
       </g>
-      <path d="M-6 -48L-9 -62Q-15 -63 -15 -58L-17 -46Q-17 -41 -13 -40L-9 -41Q-9 -44 -11 -46ZM6 -48L9 -62Q15 -63 15 -58L17 -46Q17 -41 13 -40L9 -41Q9 -44 11 -46Z" />
-      <path d="M-10 -76Q-25 -74 -27 -64Q-27 -56 -16 -44L-11 -47Q-17 -57 -17 -62Q-10 -64 -4 -68ZM10 -76Q25 -74 27 -64Q27 -56 16 -44L11 -47Q17 -57 17 -62Q10 -64 4 -68Z" />
-      <path d="M-15 -78Q-19 -98 -15 -105Q-8 -112 0 -112Q8 -112 15 -105Q19 -98 15 -78Q0 -70 -15 -78Z" />
-      <path className="limb" d="M-13 -103Q-28 -100 -31 -92L-27 -82M13 -103Q28 -100 31 -92L27 -82" />
-      <path className="line" d="M-36 -81H-22M36 -81H22" />
-      <path className="ring" d="M-11 -78Q0 -73 11 -78L6 -62H-6Z" />
-      <ellipse className="cut" cx={0} cy={-119} rx={11} ry={12} />
-      {weight && (
-        <g className="blue">
-          <circle className="cut" cx={0} cy={-92} r={6.5} />
-        </g>
-      )}
-    </g>
+    </>
   );
 }
 
@@ -124,56 +93,104 @@ const smooth = (values: number[]) => {
 };
 const blow = ride([0, 0, 1.9, 0], 5, 8);
 const pushed = { lean: smooth(blow.lean), steer: smooth(blow.steer) };
-const EVERY = 2.4;
+const FIRST = 0.45;
+const SECOND = 3.05;
 
-/** A push from one side, then from the other, over and over. */
-const again = (values: number[], t: number) => {
-  const now = ((t % (2 * EVERY)) + 2 * EVERY) % (2 * EVERY);
-  let sum = 0;
-  for (let k = 0; k < 4; k++) sum += (k % 2 ? -1 : 1) * at(values, now + k * EVERY);
-  // Halfway through, the push from the other side.
-  if (now >= EVERY) sum += -at(values, now - EVERY);
-  return sum;
+/** One push to the right, and later a harder one to the left. */
+const twice = (values: number[], t: number) => {
+  const after = (start: number) => (t > start ? at(values, t - start) : 0);
+  return after(FIRST) - 1.45 * after(SECOND);
 };
 
-/** At 18 km/h with nobody holding on, a row of moments, each a little later than the next. */
+/**
+ * The lean at equal steps in time, each a line from the ground to the weight, and under it how far
+ * the bars turn. At 18 km/h, with nobody holding on.
+ */
 export function OnePush() {
   return (
-    <Moving
-      label="A row of riders seen from behind, one moment after the other. A push tips them to one side, they sway back upright, and a push from the other side follows. Below, two lines: the lean, and the front wheel turning to the same side a moment later"
+    <Drawing
+      label="A row of thin lines standing on a time axis, each ending in a point of mass. A force F pushes them over to the right, they sway back upright, and a second force from the other side does it again. One line is marked with its angle from the vertical and the weight m g. A curve below, the steering angle, follows the lean to the same side"
       size={[760, 300]}
-      narrow={[340, 300]}
-      from={1.1}
-      draw={(t, narrow) => {
-        const width = narrow ? 340 : 760;
-        const riders = narrow ? 3 : 7;
-        const gap = width / riders;
-        const time = (x: number) => t - (x / gap) * 0.34;
-        const line = (values: number[], y: number) => {
-          let d = "";
-          for (let x = 62; x <= width; x += 4)
-            d += `${d ? "L" : "M"}${x} ${n(y - again(values, time(x)) * 62)}`;
-          return d;
+      narrow={[340, 330]}
+      draw={(narrow) => {
+        const [left, right] = narrow ? [16, 322] : [40, 722];
+        const [ground, zero, long] = narrow ? [220, 280, 158] : [202, 256, 158];
+        const last = 7;
+        const count = narrow ? 49 : 105;
+        const x = (t: number) => left + ((right - left) * t) / last;
+        const lean = (t: number) => twice(pushed.lean, t) * 0.62;
+        const tip = (t: number): [number, number] => [
+          x(t) + long * Math.sin(lean(t)),
+          ground - long * Math.cos(lean(t)),
+        ];
+        const times = Array.from({ length: count }, (_, i) => (i * last) / (count - 1));
+        // The moment that is marked: the furthest lean after the first push.
+        const now = times.reduce((most, t) => (t < SECOND && lean(t) > lean(most) ? t : most), 0);
+        const mass = tip(now);
+        const arc = 62;
+        let bars = "";
+        for (let t = 0; t <= last + 0.001; t += 0.05)
+          bars += `${bars ? "L" : "M"}${n(x(t))} ${n(zero - twice(pushed.steer, t) * 62)}`;
+        const force = (start: number, side: number) => {
+          const [toX, toY] = tip(start + 0.12);
+          const to: [number, number] = [toX, toY - 16];
+          const from: [number, number] = [toX - side * (narrow ? 30 : 42), toY - 16];
+          return { from, to, name: [from[0] - side * 10, toY - 10] };
         };
+        const forces = [force(FIRST, 1), force(SECOND, -1)];
         return (
           <>
-            <path className="faint" d={`M0 152H${width}`} />
-            {Array.from({ length: riders }, (_, i) => {
-              const x = (i + 0.5) * gap;
-              return <Rider key={i} x={x} y={152} lean={again(pushed.lean, time(x))} />;
-            })}
+            <path className="axis" d={`M${left - 14} ${ground}H${right + 14}`} />
+            {times.map((t) => (
+              <path
+                key={t}
+                className="thin"
+                d={`M${n(x(t))} ${ground}L${tip(t).map(n).join(" ")}`}
+              />
+            ))}
             <g className="blue">
-              <text className="note strong" x={0} y={213}>
-                lean
-              </text>
-              <path className="line" d={line(pushed.lean, 208)} />
+              {times.map((t) => (
+                <circle key={t} cx={n(tip(t)[0])} cy={n(tip(t)[1])} r={2} />
+              ))}
             </g>
+            <path className="dashed" d={`M${n(x(now))} ${ground}V${ground - long - 12}`} />
+            <path className="line" d={`M${n(x(now))} ${ground}L${mass.map(n).join(" ")}`} />
+            <path
+              className="line"
+              d={`M${n(x(now))} ${ground - arc}A${arc} ${arc} 0 0 1 ${n(x(now) + arc * Math.sin(lean(now)))} ${n(ground - arc * Math.cos(lean(now)))}`}
+            />
+            <g className="blue">
+              <circle className="cut" cx={n(mass[0])} cy={n(mass[1])} r={6} />
+              <Arrow from={[mass[0], mass[1] + 6]} to={[mass[0], mass[1] + 58]} />
+              <text className="symbol halo" x={n(mass[0] + 8)} y={n(mass[1] + 52)}>
+                mg
+              </text>
+            </g>
+            <text
+              className="symbol halo"
+              x={n(x(now) + (arc + 17) * Math.sin(lean(now) / 2) - 4)}
+              y={n(ground - arc - 10)}
+            >
+              θ
+            </text>
+            {forces.map(({ from, to, name }, i) => (
+              <g key={i}>
+                <Arrow from={from} to={to} />
+                <text className="symbol halo" x={n(name[0])} y={n(name[1])} textAnchor="middle">
+                  F
+                </text>
+              </g>
+            ))}
+            <path className="dotted" d={`M${left} ${zero}H${right}`} />
             <g className="orange">
-              <text className="note strong" x={0} y={267}>
-                bars
+              <path className="line" d={bars} />
+              <text className="symbol" x={left} y={zero - 10}>
+                δ
               </text>
-              <path className="line" d={line(pushed.steer, 262)} />
             </g>
+            <text className="symbol soft" x={right + 14} y={ground + 18} textAnchor="end">
+              t
+            </text>
           </>
         );
       }}
@@ -216,7 +233,7 @@ export function LetGo({ children }: Caption) {
         return (
           <>
             <path className="faint" d={narrow ? "M20 170H330" : "M10 180H300"} />
-            <Rider x={narrow ? 130 : 112} y={narrow ? 170 : 180} lean={lean} size={1.15} weight />
+            <Leaning x={narrow ? 130 : 112} y={narrow ? 170 : 180} lean={lean} size={1.15} />
             <path className="faint" d={`M${left} ${base}H${right}`} />
             {[0, 0.5, 1, 1.5].map((s) => (
               <text
@@ -279,7 +296,7 @@ export function BarsLocked({ children }: Caption) {
                 className="faint"
                 d={`M${n((width * i) / 3 + 6)} 150H${n((width * (i + 1)) / 3 - 6)}`}
               />
-              <Rider
+              <Leaning
                 x={x}
                 y={150}
                 lean={leaning(run, Math.max(0, now)) * (1 - back) + 0.045 * back}
@@ -339,7 +356,7 @@ export function ThreeSpeeds({ children }: Caption) {
           const lean = leaning(run, now) * (1 - back);
           return (
             <g key={name}>
-              <Rider x={narrow ? 34 : 60} y={y + 42} lean={-lean} size={0.72} />
+              <Leaning x={narrow ? 34 : 60} y={y + 42} lean={-lean} size={0.72} />
               <path className="faint" d={`M${left} ${y}H${right}`} />
               <text className="note" x={left} y={y - 36}>
                 {name}
@@ -423,7 +440,7 @@ export function WrongWayFirst({ children }: Caption) {
           <>
             <path className="faint" d={narrow ? "M20 160H330" : "M4 196H206"} />
             <g style={{ opacity: n(seen) }}>
-              <Rider x={bx + Math.min(shift, 0.3) * 120} y={by} lean={lean} size={1.1} weight />
+              <Leaning x={bx + Math.min(shift, 0.3) * 120} y={by} lean={lean} size={1.1} />
             </g>
             <path className="dotted" d={`M${left} ${y}H${narrow ? 344 : 634}`} />
             <text className="note" x={narrow ? 344 : 634} y={y - 12} textAnchor="end">
@@ -482,7 +499,7 @@ export function HowFar({ children }: Caption) {
         return (
           <>
             <path className="faint" d={narrow ? "M10 176H340" : "M10 200H380"} />
-            <Rider x={x} y={y} lean={lean} size={size} />
+            <Leaning x={x} y={y} lean={lean} size={size} />
             <path className="dotted" d={`M${x} ${y}L${n(wx)} ${n(wy)}`} />
             <g className="blue">
               <circle cx={n(wx)} cy={n(wy)} r={5.5} />

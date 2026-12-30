@@ -187,6 +187,15 @@ body:has(.plain) {
   height: 100%;
 }
 
+.plain-cover .plain-moving :is(.line, .dotted) {
+  stroke-width: 1;
+}
+
+/* Too small to read there. */
+.plain-cover text {
+  display: none;
+}
+
 .plain-cover img {
   object-fit: cover;
   transition: opacity var(--middle);
@@ -791,14 +800,6 @@ body:has(.plain) {
   fill: #fff;
 }
 
-.plain-moving .limb {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .plain-moving .cut {
   stroke: #fff;
   stroke-width: 1.5;
@@ -811,6 +812,27 @@ body:has(.plain) {
 .plain-moving .dotted {
   stroke: #b5b5b5;
   stroke-dasharray: 1 5;
+}
+
+/* The parts of a technical drawing: axes, construction lines, families of thin lines, symbols. */
+.plain-moving :is(.axis, .dashed, .thin) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.plain-moving .axis {
+  stroke: #b5b5b5;
+}
+
+.plain-moving .dashed {
+  stroke: #8a8a8a;
+  stroke-dasharray: 4 4;
+}
+
+.plain-moving .thin {
+  stroke-width: 0.9;
+  stroke-opacity: 0.5;
 }
 
 .plain-moving text {
@@ -903,6 +925,18 @@ body:has(.plain) {
 .plain-moving .note {
   fill: var(--plain-soft);
   font: italic 15px var(--plain-serif);
+}
+
+.plain-moving .symbol {
+  font: italic 19px var(--plain-serif);
+}
+
+/* White around the letters, where lines pass behind them. */
+.plain-moving .halo {
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 .plain-moving .code {
