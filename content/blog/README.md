@@ -36,6 +36,6 @@ Inside a post:
 Files that start with `_` are never listed and never live. `content/_list-100-filler.md` and
 `public/blog/filler.svg` are filler for List 100. Delete both before the site goes live.
 
-`what-is-a-note.mdx` is a sample of a post with moving drawings, and a draft. The first line and the headings are
-Rahul's words; `<Gap />` marks where the rest of his go. Its drawings are in `components/blog/MusicFigures.tsx`, each built
-on `Moving`, which plays a drawing only while it is on screen and holds it still for readers who ask for less motion.
+The `.mdx` posts are drafts with moving drawings. Titles, headings and first lines are Rahul's words; `<Gap />` marks
+where the rest of his go, and a post with a `<Gap />` in it can't be taken out of draft. Drawings are in
+`components/blog/*Figures.tsx`, each built on `Moving`, which plays a drawing only while it is on screen and holds it still for readers who ask for less motion.

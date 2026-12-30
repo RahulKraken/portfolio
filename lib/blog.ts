@@ -69,6 +69,10 @@ function parse(file: string): Post {
     .filter(Boolean);
   if (!names.length) fail("category is missing");
 
+  // A gap is a place still waiting for Rahul's words, so a post with one can't go live.
+  if (/<Gap\b/.test(text) && fields.draft !== "true")
+    fail("fill every <Gap /> before taking draft: true off");
+
   const part = fields.part ? Number(fields.part) : undefined;
   if (fields.series && !(part && Number.isInteger(part) && part > 0))
     fail("a post in a series needs a part number, like part: 1");
@@ -109,9 +113,9 @@ export function listedPosts(category?: string): Post[] {
   );
 }
 
-/** The posts written just before and just after this one. */
+/** The single posts written just before and just after this one. A series lists its own parts. */
 export function neighbours(slug: string): { older?: Post; newer?: Post } {
-  const posts = listedPosts();
+  const posts = listedPosts().filter((post) => !post.series);
   const at = posts.findIndex((post) => post.slug === slug);
   return at < 0 ? {} : { older: posts[at + 1], newer: posts[at - 1] };
 }

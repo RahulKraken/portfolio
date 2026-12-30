@@ -17,14 +17,17 @@ export function PostList({ posts }: { posts: Post[] }) {
             <time dateTime={entry.date}>{formatDate(entry.date)}</time>
             <div>
               <h2>{entry.name}</h2>
-              <p>{names(entry.parts)}</p>
+              <p>
+                {names(entry.parts)}
+                {entry.parts.every((post) => post.draft) && " · Draft, only in this preview"}
+              </p>
               <ol>
                 {entry.parts.map((post) => (
                   <li key={post.slug} value={post.part}>
                     <Link href={`/blog/${post.slug}`}>
                       <PostTitle post={post} />
                     </Link>
-                    {post.draft && " (draft)"}
+                    {post.draft && !entry.parts.every((p) => p.draft) && " (draft)"}
                   </li>
                 ))}
               </ol>
