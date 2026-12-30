@@ -57,5 +57,6 @@ under `public/photos/print/seq/`.
 
 Originals live in `photos-raw/`, which is git-ignored and is not backed up by Git
 pushes. Verify `public/cv.pdf` before linking it in the redesign. Blog posts are text files in
-`content/blog/`; its README says how to add one. `/blog` is empty until Rahul writes the first
+`content/blog/`; its README says how to add one. List 100 is `content/list-100.md`; `lib/list-100.ts` shows the three
+kinds of line it can hold. `/blog` is empty until Rahul writes the first
 post, and `/notes` and historical essay URLs redirect there.

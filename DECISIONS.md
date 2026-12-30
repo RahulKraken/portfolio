@@ -2,9 +2,11 @@
 
 ## 2026-12-30 — Blog posts are text files with categories and series
 
-**Decision:** A post is one Markdown or MDX file in `content/blog/`, in one or more categories and, optionally, a numbered series. `/blog` lists dated titles, with a series as one group. Category names become links once they have a post. Drafts show only in previews. A post is laid out in one serif column with its contents at the left, side notes at the right, and numbered captions; both margins fold into the column on small screens. Text and pictures only for now.
+**Decision:** A post is one Markdown or MDX file in `content/blog/`, in one or more categories and, optionally, a numbered series. `/blog` lists dated titles, with a series as one group. Category names become links once they have a post. Drafts show only in previews. A post is laid out in one serif column with its contents at the left, side notes at the right, and numbered captions; both margins fold into the column on small screens. Text and pictures only for now, tied together by small movements: a dot that slides down the contents, a line that reaches from a note number to its note, and words that light up their part of a drawing. All of it stops for readers who ask for less motion.
 
-**Options considered:** a CMS; Next.js’s MDX imports; reading the files with `@mdx-js/mdx` at build time.
+Every plain page is set in Newsreader (what you read) and Libre Franklin (names, dates, links, captions). List 100 is a checklist in `content/list-100.md`, with a picture or a link as proof.
+
+**Options considered:** a CMS; Next.js’s MDX imports; reading the files with `@mdx-js/mdx` at build time. For type: Source Serif 4 with Source Sans 3 or Instrument Sans, and Literata with Public Sans.
 
 **Chosen and why:** reading files keeps a post to one text file with a short header, and leaves the bundler alone. The categories are Rahul’s, and he pointed to the Thinking Machines blog for the layout; all posts are his own words.
 

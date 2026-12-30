@@ -24,12 +24,14 @@ The post.
 
 Inside a post:
 
+- Straight quotes, `--` and `...` turn into proper ones.
 - `## A section` appears in the contents list at the left.
 - `[^1]` in a line, and `[^1]: The note.` at the end of the file, make a side note.
 - Pictures go in `public/blog/`. `![what it shows](/blog/picture.png "The caption")` on its own line is numbered.
 - Three backticks and a language name, like `c`, start a code block.
 - `$a^2$` is a formula in a line. `$$` on the lines above and below puts it on its own.
-- Use `.md` for text and pictures. Use `.mdx` to write a drawing straight into the post, inside `<Figure caption="…">`. In `.mdx`, write `\{` and `\<` for a bare `{` or `<`.
+- Use `.md` for text and pictures. Use `.mdx` to write a drawing straight into the post, inside `<Figure caption="…">`. In
+  `.mdx`, `[a word](#part-name)` and a piece of a drawing with `id="part-name"` light each other up. In `.mdx`, write `\{` and `\<` for a bare `{` or `<`.
 
 Files that start with `_` are never listed and never live. `_filler.mdx` is one: it is filler that shows
-the layout, at `/blog/_filler` in a preview. Delete it, and `public/blog/filler.svg`, before the site goes live.
+the layout, at `/blog/_filler` in a preview. Delete it, `content/_list-100-filler.md` and `public/blog/filler.svg` before the site goes live.

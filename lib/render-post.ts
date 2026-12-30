@@ -4,6 +4,7 @@ import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import remarkSmartypants from "remark-smartypants";
 import { Figure } from "@/components/blog/Figure";
 import { SideNote } from "@/components/blog/SideNote";
 import type { Post } from "./blog";
@@ -17,7 +18,7 @@ export async function renderPost({ body, format }: Post) {
     jsx,
     jsxs,
     format,
-    remarkPlugins: [remarkGfm, remarkMath],
+    remarkPlugins: [remarkGfm, remarkMath, remarkSmartypants],
     rehypePlugins: [
       [rehypeKatex, { output: "mathml", throwOnError: true }],
       rehypeHighlight,

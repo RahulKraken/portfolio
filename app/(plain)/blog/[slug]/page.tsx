@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Connected } from "@/components/blog/Connected";
 import { Contents } from "@/components/blog/Contents";
 import { allPosts, formatDate, seriesParts } from "@/lib/blog";
 import { renderPost } from "@/lib/render-post";
@@ -50,7 +51,7 @@ export default async function PostPage({ params }: Props) {
         {post.image && <img src={post.image} alt={post.imageAlt ?? ""} />}
       </div>
       {headings.length > 1 && <Contents headings={headings} />}
-      <div className="plain-post-body">
+      <Connected>
         {content}
         {parts.length > 1 && (
           <nav className="plain-parts" aria-label={post.series}>
@@ -68,7 +69,7 @@ export default async function PostPage({ params }: Props) {
             </ol>
           </nav>
         )}
-      </div>
+      </Connected>
     </article>
   );
 }

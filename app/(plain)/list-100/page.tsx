@@ -1,42 +1,35 @@
 import type { Metadata } from "next";
-import { Fragment } from "react";
+import { list100, list100Filler } from "@/lib/list-100";
 
-export const metadata: Metadata = {
-  title: "List 100",
-  description:
-    "100 as shorthand for meaningful repetition — not a leaderboard.",
-};
-
-/** Position in the run of 100, and the word that stands there instead of the number. */
-const words: Record<number, string> = {
-  1: "laps",
-  13: "songs",
-  28: "sessions",
-  42: "boards",
-  64: "projects",
-  89: "reps",
-  100: "100",
-};
+export const metadata: Metadata = { title: "List 100", description: "List 100." };
 
 export default function List100Page() {
+  const items = list100();
+  const done = items.filter((item) => item.done).length;
   return (
     <>
       <h1>List 100</h1>
-      <p className="plain-lead">
-        I use “100” as shorthand for meaningful repetition: 100 laps, 100
-        projects. Expertise comes from doing the thing enough times that the
-        instrument starts talking back. This is not a completed list of 100
-        feats. It is the reminder.
-      </p>
-      <p className="plain-hundred" aria-hidden>
-        {Array.from({ length: 100 }, (_, i) => i + 1).map((n) => (
-          <Fragment key={n}>{words[n] ? <b>{words[n]}</b> : n} </Fragment>
+      <p className="plain-count">{done} of 100 done</p>
+      <ol className="plain-checklist">
+        {[...items, ...list100Filler()].map(({ title, done, picture, link }) => (
+          <li key={title}>
+            <svg viewBox="0 0 20 20" role="img" aria-label={done ? "Done" : "Not done"}>
+              <rect x="1" y="1" width="18" height="18" rx="3" />
+              {done && <path d="M5 10.5 8.8 14 15 6.5" pathLength="1" />}
+            </svg>
+            <span>
+              {title}
+              {link && <a href={link.href}>{link.text}</a>}
+            </span>
+            {picture && (
+              <a href={picture.src}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- size isn't known from the text file */}
+                <img src={picture.src} alt={picture.alt} loading="lazy" />
+              </a>
+            )}
+          </li>
         ))}
-      </p>
-      <p className="plain-lead">
-        The actual 100 — what belongs on it, what doesn’t — is still mine to
-        fill. Until then the grid stays mostly empty on purpose.
-      </p>
+      </ol>
     </>
   );
 }

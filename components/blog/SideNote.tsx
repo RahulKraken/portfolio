@@ -11,6 +11,7 @@ export function SideNote({ number, children }: { number: string; children: React
       <button
         type="button"
         className="plain-note-number"
+        data-part={`note-${number}`}
         aria-label={`Note ${number}`}
         aria-controls={id}
         aria-expanded={open}
@@ -18,7 +19,12 @@ export function SideNote({ number, children }: { number: string; children: React
       >
         {number}
       </button>
-      <small id={id} className="plain-note" data-open={open || undefined}>
+      <small
+        id={id}
+        className="plain-note"
+        data-part={`note-${number}`}
+        data-open={open || undefined}
+      >
         <sup>{number}</sup> {children}
       </small>
     </>

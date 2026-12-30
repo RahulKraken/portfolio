@@ -1,18 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Heading } from "@/lib/post-layout";
+import { scrollToElement } from "./scroll";
 
-/** Stays at the left and marks the section being read. Without room for that, it folds above the text. */
+/**
+ * Stays at the left, with one dot that slides to the section being read.
+ * Without room for that, it folds above the text.
+ */
 export function Contents({ headings }: { headings: Heading[] }) {
+  const nav = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState<string>();
+  const [dot, setDot] = useState(0);
 
   useEffect(() => {
     const mark = () => {
       const passed = headings.filter(
-        ({ id }) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < 140,
+        ({ id }) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < 160,
       );
-      setCurrent(passed.at(-1)?.id);
+      const id = passed.at(-1)?.id;
+      setCurrent(id);
+      const link = id && nav.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+      if (link) setDot(link.offsetTop);
     };
     mark();
     window.addEventListener("scroll", mark, { passive: true });
@@ -27,7 +36,17 @@ export function Contents({ headings }: { headings: Heading[] }) {
     <ol>
       {headings.map(({ id, text }) => (
         <li key={id}>
-          <a href={`#${id}`} aria-current={id === current || undefined}>
+          <a
+            href={`#${id}`}
+            data-id={id}
+            aria-current={id === current || undefined}
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+              event.preventDefault();
+              scrollToElement(document.getElementById(id));
+              history.pushState(null, "", `#${id}`);
+            }}
+          >
             {text}
           </a>
         </li>
@@ -37,7 +56,15 @@ export function Contents({ headings }: { headings: Heading[] }) {
 
   return (
     <div className="plain-contents">
-      <nav aria-label="Contents">{list}</nav>
+      <nav ref={nav} aria-label="Contents">
+        <span
+          className="plain-contents-dot"
+          data-on={current ? true : undefined}
+          style={{ transform: `translateY(${dot}px)` }}
+          aria-hidden
+        />
+        {list}
+      </nav>
       <details>
         <summary>Contents</summary>
         {list}
