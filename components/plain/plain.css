@@ -2,8 +2,8 @@
    ink and grey, links included, and colour is kept for the pictures and the code. Everything is
    scoped to .plain, so the room and /ride keep their own styles.
 
-   Type: Newsreader for what you read, Libre Franklin for everything around it. Reading text is
-   19px on 29px lines, in a column of about 70 characters. */
+   Type: Newsreader for everything. It is cut for each size, so small words get sturdier letters and
+   titles finer ones. Reading text is 19px on 29px lines, in a column of about 70 characters. */
 
 html:has(.plain),
 body:has(.plain) {
@@ -19,7 +19,6 @@ body:has(.plain) {
   --plain-orange: #d9620b;
   --plain-blue: #1777ba;
   --plain-red: #d43722;
-  --plain-sans: var(--font-plain-sans), "Franklin Gothic", Arial, sans-serif;
   --plain-serif: var(--font-plain-serif), Georgia, serif;
   --plain-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --plain-move: var(--light);
@@ -28,7 +27,7 @@ body:has(.plain) {
   padding-bottom: 96px;
   color: var(--plain-ink);
   color-scheme: light;
-  font: 16px/1.5 var(--plain-sans);
+  font: 17px/1.5 var(--plain-serif);
   font-optical-sizing: auto;
   font-synthesis: none;
   text-size-adjust: 100%;
@@ -60,9 +59,10 @@ body:has(.plain) {
 }
 
 .plain h1 {
-  font-size: 26px;
-  font-weight: 400;
-  line-height: 1.3;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.006em;
 }
 
 .plain header {
@@ -78,8 +78,10 @@ body:has(.plain) {
 .plain a.plain-name {
   padding-block: 6px;
   color: inherit;
-  font-size: 26px;
+  font-size: 22px;
+  font-weight: 500;
   line-height: 1.3;
+  letter-spacing: -0.003em;
 }
 
 .plain nav {
@@ -90,6 +92,7 @@ body:has(.plain) {
 .plain nav a {
   padding-block: 10px;
   color: inherit;
+  font-size: 19px;
 }
 
 .plain header nav a[aria-current] {
@@ -118,7 +121,7 @@ body:has(.plain) {
 .plain-bio .plain-links {
   margin-top: 24px;
   color: var(--plain-soft);
-  font: 16px/1.5 var(--plain-sans);
+  font-size: 18px;
 }
 
 .plain-links a {
@@ -225,7 +228,7 @@ body:has(.plain) {
   display: block;
   margin-top: 4px;
   color: var(--plain-soft);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .plain-lead {
@@ -252,7 +255,7 @@ body:has(.plain) {
 .plain-filter {
   margin-top: 4px;
   color: var(--plain-soft);
-  font-size: 15px;
+  font-size: 17px;
 }
 
 .plain-filter a {
@@ -289,7 +292,7 @@ body:has(.plain) {
 .plain :is(.plain-posts, .plain-post-top) time,
 .plain-tags {
   color: var(--plain-soft);
-  font: 15px/1.5 var(--plain-sans);
+  font-size: 16.5px;
 }
 
 .plain time,
@@ -347,7 +350,7 @@ body:has(.plain) {
 .plain-checklist li::before {
   content: counter(item);
   color: var(--plain-soft);
-  font-size: 15px;
+  font-size: 17px;
   text-align: right;
 }
 
@@ -373,7 +376,7 @@ body:has(.plain) {
 .plain-checklist span a {
   display: block;
   width: fit-content;
-  font: 15px/1.5 var(--plain-sans);
+  font-size: 16.5px;
 }
 
 .plain-proof {
@@ -569,7 +572,8 @@ body:has(.plain) {
   counter-increment: figure;
   margin-top: 26px;
   color: var(--plain-soft);
-  font: 14px/1.5 var(--plain-sans);
+  font-size: 16px;
+  line-height: 1.45;
 }
 
 .plain-post-body figcaption::before {
@@ -613,7 +617,7 @@ body:has(.plain) {
   display: block;
   height: 26px;
   color: var(--plain-soft);
-  font: 13px/18px var(--plain-sans);
+  font: 14.5px/18px var(--plain-serif);
 }
 
 /* A band behind the lines a post asks for. */
@@ -667,7 +671,8 @@ body:has(.plain) {
   display: block;
   overflow-x: auto;
   border-collapse: collapse;
-  font: 16px/1.5 var(--plain-sans);
+  font-size: 17.5px;
+  line-height: 1.5;
 }
 
 .plain-post :is(th, td) {
@@ -691,7 +696,7 @@ body:has(.plain) {
   border: 0;
   background: none;
   color: inherit;
-  font: 11.5px/0 var(--plain-sans);
+  font: 12.5px/0 var(--plain-serif);
   vertical-align: 0.55em;
   cursor: pointer;
 }
@@ -752,7 +757,7 @@ body:has(.plain) {
 }
 
 :is(.plain-note, .plain-note-folded) sup {
-  font: 11px/0 var(--plain-sans);
+  font: 11.5px/0 var(--plain-serif);
   vertical-align: 0.5em;
 }
 
@@ -878,7 +883,7 @@ body:has(.plain) {
 }
 
 .plain-moving text {
-  font: 15px var(--plain-sans);
+  font: 16px var(--plain-serif);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -1048,7 +1053,7 @@ body:has(.plain) {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  font: 14px/1.5 var(--plain-sans);
+  font-size: 16px;
 }
 
 @media (hover: hover) {
@@ -1070,7 +1075,8 @@ body:has(.plain) {
 /* Contents */
 .plain-contents {
   margin-bottom: 32px;
-  font: 14px/1.4 var(--plain-sans);
+  font-size: 15.5px;
+  line-height: 1.35;
 }
 
 .plain .plain-contents nav {
@@ -1085,7 +1091,7 @@ body:has(.plain) {
   border: 0;
   background: none;
   color: inherit;
-  font: 15px/1.5 var(--plain-sans);
+  font: 17px/1.5 var(--plain-serif);
   cursor: pointer;
   transition: opacity var(--plain-move);
 }
@@ -1129,7 +1135,7 @@ body:has(.plain) {
 .plain-more small {
   display: block;
   color: var(--plain-soft);
-  font: 14px/1.5 var(--plain-sans);
+  font-size: 16px;
 }
 
 .plain-more a + a {

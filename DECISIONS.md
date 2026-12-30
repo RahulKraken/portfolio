@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12-31 — One typeface on the plain pages
+
+**Decision:** Newsreader for everything: the header, page titles, dates, tags, captions, contents. Libre Franklin is gone. Code keeps the reader's own monospace.
+
+**Options considered:** keeping the sans for small words only, compared side by side.
+
+**Chosen and why:** Rahul on the header: "what are these ugly fonts up top?" With the header in Newsreader, the sans looked out of place everywhere else too.
+
+**How to reverse:** revert the commit.
+
 ## 2026-12-31 — Drawings like physics figures, still, and curved ways between pages
 
 **Decision:** The drawings in the eBPF, map-reduce and bike posts are redrawn in one abstract language: points, thin lines, curves, arrows, plots. No people and no recognizable objects. All stand still except three that explain something happening in time (`TwoWays`, `BarsLocked`, `WrongWayFirst`), which play once. Between pages, pictures and titles travel along a gentle arc, and their size changes on a clock of its own (`components/blog/Shared.tsx`).
