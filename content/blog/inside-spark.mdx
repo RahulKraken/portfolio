@@ -5,4 +5,10 @@ category: software
 draft: true
 ---
 
+<StagesFigure>Each square is a slice of the data. A step that needs [only its own slice](#part-narrow) runs straight on after the one before. A step that needs [every slice](#part-wide) waits for all of them, so a new stage starts there.</StagesFigure>
+
+<Gap />
+
+<LineageFigure>Spark remembers [the steps](#part-steps) that made each slice. When [one is lost](#part-lost), only that one is made again.</LineageFigure>
+
 <Gap />

@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12-30 — Every subject as a draft with moving drawings
+
+**Decision:** The blog keeps three of the five 2025 posts. eBPF, map-reduce, Spark, Flink, inference, music and bikes are in the list as drafts. Titles, headings and first lines are Rahul’s own words, captions state checked facts, and `<Gap />` marks where he writes. The build fails if a post with a gap is taken out of draft.
+
+**Options considered:** waiting for the words before drawing anything; naming the missing parts of each series for him.
+
+**Chosen and why:** he asked for every subject he named that day to be added, and does not want text written for him.
+
+**How to reverse:** delete the `.mdx` files with `draft: true`.
+
 ## 2026-12-30 — Five posts, moving drawings, and titles that travel
 
 **Decision:** Rahul’s five 2025 Substack posts are in `content/blog/`, word for word. The Obsessions page is gone and `/obsessions` goes to the front page. A clicked title travels to its place on the next page, and rows slide when the category changes, with React’s `ViewTransition`. Drawings in a post can move: each is a small svg redrawn while it is on screen, with a pause button. One sample draft, `what-is-a-note`, shows six of them with gaps for Rahul’s words.

@@ -7,8 +7,11 @@ import remarkMath from "remark-math";
 import remarkSmartypants from "remark-smartypants";
 import { Figure } from "@/components/blog/Figure";
 import * as bikeFigures from "@/components/blog/BikeFigures";
+import * as clusterFigures from "@/components/blog/ClusterFigures";
 import * as ebpfFigures from "@/components/blog/EbpfFigures";
 import { Gap } from "@/components/blog/Gap";
+import * as hearingFigures from "@/components/blog/HearingFigures";
+import * as inferenceFigures from "@/components/blog/InferenceFigures";
 import * as musicFigures from "@/components/blog/MusicFigures";
 import { SideNote } from "@/components/blog/SideNote";
 import type { Post } from "./blog";
@@ -35,7 +38,10 @@ export async function renderPost({ body, format }: Post) {
         Figure,
         Gap,
         ...bikeFigures,
+        ...clusterFigures,
         ...ebpfFigures,
+        ...hearingFigures,
+        ...inferenceFigures,
         ...musicFigures,
         "side-note": SideNote,
       },
