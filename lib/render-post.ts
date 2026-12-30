@@ -16,6 +16,7 @@ import * as noteFigures from "@/components/blog/NoteFigures";
 import * as sparkFigures from "@/components/blog/SparkFigures";
 import { Photo } from "@/components/blog/Photo";
 import { FoldedNote, SideNote } from "@/components/blog/SideNote";
+import { More } from "@/components/blog/More";
 import { CoverMotion } from "@/components/blog/Cover";
 import { cover, type Post } from "./blog";
 import { pictures } from "./pictures";
@@ -49,6 +50,7 @@ export async function renderPost(post: Post) {
     content: Content({
       components: {
         Figure,
+        More,
         ...bikeFigures,
         ...flinkFigures,
         ...kernelFigures,

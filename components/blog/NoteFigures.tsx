@@ -1,6 +1,6 @@
 "use client";
 
-import { n, path, steps, trace, type Caption, type Point } from "./draw";
+import { chance, n, path, steps, trace, type Caption, type Point } from "./draw";
 import { Drawing } from "./Drawing";
 
 /* Blue is what fits together, orange is what doesn't, or what isn't there. */
@@ -14,39 +14,442 @@ const curve = (from: number, to: number, count: number, at: (value: number) => P
 
 /* ---------- What a note is ---------- */
 
-/** The first eight ways a string can swing. The ones that are the same note, higher, are blue. */
-export function Modes() {
-  const same = [1, 2, 4, 8];
+/**
+ * Air, with something shaking at the left edge: every point is a bit of it, moved a little towards
+ * or away from it. Where they are squeezed together they are blue.
+ */
+export function Air() {
   return (
     <Drawing
-      label="Eight curves over one another, all still at the same two ends. The first swings in one piece, the second in two halves, up to eight pieces. One, two, four and eight are blue"
+      label="Many small points. They stand close together along five curved bands that spread out from the left edge, and further apart between them. The close ones are blue"
       size={[760, 300]}
       narrow={[340, 240]}
       draw={(narrow) => {
-        const [left, right, middle, high] = narrow ? [4, 336, 120, 104] : [12, 748, 150, 134];
-        const swing = (mode: number, side: number) =>
-          curve(0, 1, 24 * mode + 24, (x) => [
-            left + (right - left) * x,
-            middle - (side * high * sin(mode * PI * x)) / mode ** 0.72,
-          ]);
-        const pair = (mode: number) => swing(mode, 1) + swing(mode, -1);
+        const [wide, high, gap] = narrow ? [340, 240, 10.5] : [760, 300, 12.4];
+        const wave = (2 * PI) / (narrow ? 112 : 152);
+        const spots = { blue: "", grey: "" };
+        for (let row = 0; row * gap < high; row++)
+          for (let column = -3; column * gap < wide + 30; column++) {
+            const seed = row * 397 + column + 11;
+            const x = (column + 0.5 + 0.62 * (chance(seed) - 0.5)) * gap;
+            const y = (row + 0.5 + 0.62 * (chance(seed + 5003) - 0.5)) * gap;
+            const away = Math.hypot(x + 220, y - high / 2);
+            const turn = wave * (away - 220) - 0.4;
+            const moved = (0.74 / wave) * sin(turn);
+            const [px, py] = [x + (moved * (x + 220)) / away, y + (moved * (y - high / 2)) / away];
+            if (px < 4 || px > wide - 4 || py < 4 || py > high - 4) continue;
+            spots[cos(turn) < -0.42 ? "blue" : "grey"] += `M${px.toFixed(1)} ${py.toFixed(1)}h0`;
+          }
         return (
           <>
-            <path className="axis" d={`M${left} ${middle}H${right}`} />
-            {[3, 5, 6, 7].map((mode) => (
-              <path key={mode} className="thin" d={pair(mode)} />
-            ))}
+            <path className="points" d={spots.grey} style={{ strokeWidth: 3 }} />
             <g className="blue">
-              {same.map((mode) => (
-                <path key={mode} className="line" d={pair(mode)} />
-              ))}
-              <circle cx={left} cy={middle} r={3.5} />
-              <circle cx={right} cy={middle} r={3.5} />
+              <path className="points now" d={spots.blue} style={{ strokeWidth: 3.6 }} />
             </g>
           </>
         );
       }}
     />
+  );
+}
+
+/** One row of air at seven moments. A push crosses it, and every bit comes back to its place. */
+export function Passing({ children }: Caption) {
+  return (
+    <Drawing
+      label="Seven rows of points, one below the other. In each row the points are squeezed together in one place, in blue, and that place is further to the right in every row. One black point only moves a little to the right and back to a dashed line"
+      size={[640, 262]}
+      narrow={[350, 262]}
+      draw={(narrow) => {
+        const [left, right, gap] = narrow ? [46, 344, 8.6] : [58, 630, 12.2];
+        const [reach, wide] = narrow ? [14, 22] : [24, 36];
+        const count = Math.round((right - left) / gap);
+        const home = Math.round(count * 0.47);
+        const at = (i: number, moment: number) => {
+          const x = left + i * gap;
+          const push = left + (right - left) * (0.03 + 0.147 * moment);
+          const far = (x - push) / wide;
+          const shift = reach * exp(-far * far);
+          return { x: x + shift, squeezed: 2 * far * (shift / wide) > 0.26 };
+        };
+        const y = (moment: number) => 18 + moment * 37;
+        return (
+          <>
+            <path className="dashed" d={`M${n(left + home * gap)} 4V258`} />
+            <text className="note" x={0} y={y(0) + 5}>
+              first
+            </text>
+            <text className="note" x={0} y={y(6) + 5}>
+              last
+            </text>
+            {range(7).map((moment) => {
+              const all = range(count + 5)
+                .map((i) => i - 4)
+                .filter((i) => i !== home)
+                .map((i) => at(i, moment))
+                .filter(({ x }) => x > left - 2 && x < right + 2);
+              const spots = (squeezed: boolean) =>
+                all
+                  .filter((one) => one.squeezed === squeezed)
+                  .map(({ x }) => `M${n(x)} ${y(moment)}h0`)
+                  .join("");
+              return (
+                <g key={moment}>
+                  <path className="points" d={spots(false)} style={{ strokeWidth: 4 }} />
+                  <g className="blue">
+                    <path className="points now" d={spots(true)} style={{ strokeWidth: 5.4 }} />
+                  </g>
+                  <circle className="cut" cx={n(at(home, moment).x)} cy={y(moment)} r={5.5} />
+                </g>
+              );
+            })}
+          </>
+        );
+      }}
+    >
+      {children}
+    </Drawing>
+  );
+}
+
+/** How far the skin in the ear is pressed in, for a clap and for a hum. */
+export function Again({ children }: Caption) {
+  return (
+    <Drawing
+      label="Two curves. The upper one jumps up and down without any order and dies away. The lower one has the same shape nine times in a row, with a blue point on each top, all equally far apart"
+      size={[640, 244]}
+      narrow={[350, 244]}
+      draw={(narrow) => {
+        const [left, right] = narrow ? [8, 342] : [10, 630];
+        const wide = right - left;
+        const rounds = narrow ? 5 : 9;
+        const [top, low] = [72, 190];
+        const clap = (x: number) => {
+          const t = (x - 0.12) * (narrow ? 0.62 : 1);
+          if (t < 0) return 0;
+          const mess =
+            sin(151 * t) + 0.9 * sin(233 * t + 1.9) + 0.8 * sin(389 * t + 0.4) + sin(97 * t + 2.2);
+          return mess * min(1, t / 0.008) * exp(-t / 0.085);
+        };
+        const hum = (turn: number) =>
+          cos(turn) + 0.34 * cos(2 * turn - 0.5) + 0.13 * cos(3 * turn + 0.4);
+        const top1 = 0.115;
+        const place = (round: number) => left + (wide * (round + 0.5)) / rounds;
+        return (
+          <>
+            <path className="axis" d={`M${left} ${top}H${right}M${left} ${low}H${right}`} />
+            <path
+              className="line"
+              d={curve(0, 1, 900, (x) => [left + wide * x, top - 17 * clap(x)])}
+            />
+            <path
+              className="line"
+              d={curve(0, 1, 360, (x) => [
+                left + wide * x,
+                low - 24 * hum(2 * PI * (rounds * x - 0.5) + top1),
+              ])}
+            />
+            <g className="blue">
+              {range(rounds).map((round) => (
+                <g key={round}>
+                  <path
+                    className="dashed"
+                    d={`M${n(place(round))} ${n(low - 24 * hum(top1))}V${low + 34}`}
+                  />
+                  <circle className="cut" cx={n(place(round))} cy={n(low - 24 * hum(top1))} r={5} />
+                </g>
+              ))}
+            </g>
+            <text className="note" x={left} y={top - (narrow ? 24 : 14)}>
+              a clap
+            </text>
+            <text className="note" x={left} y={low - 52}>
+              a hum
+            </text>
+          </>
+        );
+      }}
+    >
+      {children}
+    </Drawing>
+  );
+}
+
+/** The hum of a man and the voice of a child over the same time. */
+export function Faster({ children }: Caption) {
+  return (
+    <Drawing
+      label="Two curves over the same time. The upper one repeats four times, with a blue point on each top. The lower one repeats eleven times, and its blue points are much closer together"
+      size={[640, 224]}
+      narrow={[350, 224]}
+      draw={(narrow) => {
+        const [left, right] = narrow ? [8, 342] : [10, 630];
+        const wide = right - left;
+        const hum = (turn: number) =>
+          cos(turn) + 0.34 * cos(2 * turn - 0.5) + 0.13 * cos(3 * turn + 0.4);
+        const shift = 0.115;
+        const rows = [
+          { base: 78, high: 24, rounds: narrow ? 2.8 : 4, name: "a man, 110 in a second" },
+          {
+            base: 184,
+            high: 20,
+            rounds: ((narrow ? 2.8 : 4) * 300) / 110,
+            name: "a child, 300 in a second",
+          },
+        ];
+        return rows.map(({ base, high, rounds, name }) => {
+          const top = n(base - high * hum(shift));
+          return (
+            <g key={base}>
+              <path className="axis" d={`M${left} ${base}H${right}`} />
+              <path
+                className="line"
+                d={curve(0, 1, Math.round(rounds * 44), (x) => [
+                  left + wide * x,
+                  base - high * hum(2 * PI * (rounds * x - 0.5) + shift),
+                ])}
+              />
+              <g className="blue">
+                {range(Math.floor(rounds + 0.5)).map((round) => (
+                  <circle
+                    key={round}
+                    className="cut"
+                    cx={n(left + (wide * (round + 0.5)) / rounds)}
+                    cy={top}
+                    r={5}
+                  />
+                ))}
+              </g>
+              <text className="note" x={left} y={n(base - high * hum(shift) - 16)}>
+                {name}
+              </text>
+            </g>
+          );
+        });
+      }}
+    >
+      {children}
+    </Drawing>
+  );
+}
+
+/** Clicks at a growing rate, and where they melt into a note. */
+export function Melt({ children }: Caption) {
+  return (
+    <Drawing
+      label="Upright blue lines along one level line. At the left they are far apart, and to the right they come closer and closer together. A dashed line marks the place where there are about 25 of them in a second"
+      size={[640, 148]}
+      narrow={[350, 148]}
+      draw={(narrow) => {
+        const [left, right] = narrow ? [6, 344] : [10, 630];
+        const wide = right - left;
+        // From `slow` to `fast` in a second, growing by the same factor on every pixel.
+        const [slow, fast, first] = narrow ? [6, 85, 40] : [5, 80, 52];
+        const grow = Math.log(fast / slow) / wide;
+        const passed = (x: number) => (exp(grow * x) - 1) / (grow * first);
+        const where = (count: number) => Math.log(1 + count * grow * first) / grow;
+        // Halfway between two clicks.
+        const melt = left + where(Math.round(passed(Math.log(25 / slow) / grow)) - 0.5);
+        const [top, low] = [38, 92];
+        return (
+          <>
+            <path className="axis" d={`M${left} ${low}H${right}`} />
+            <path className="dashed" d={`M${n(melt)} 10V${low + 14}`} />
+            <g className="blue">
+              <path
+                className="line fine"
+                d={range(Math.floor(passed(wide)) + 1)
+                  .map((i) => `M${n(left + where(i))} ${low}V${top}`)
+                  .join("")}
+              />
+            </g>
+            <text className="note" x={n((left + melt) / 2)} y={18} textAnchor="middle">
+              {narrow ? "single clicks" : "you hear single clicks"}
+            </text>
+            <text className="note" x={n((melt + right) / 2)} y={18} textAnchor="middle">
+              {narrow ? "a note" : "you hear a note"}
+            </text>
+            <text className="note" x={left} y={low + 34}>
+              {narrow ? "slow" : `${slow} in a second`}
+            </text>
+            <text className="note" x={n(melt)} y={low + 34} textAnchor="middle">
+              25
+            </text>
+            <text className="note" x={right} y={low + 34} textAnchor="end">
+              {fast}
+            </text>
+          </>
+        );
+      }}
+    >
+      {children}
+    </Drawing>
+  );
+}
+
+/** A string that swings in one piece, in two and in three. */
+export function Ways({ children }: Caption) {
+  return (
+    <Drawing
+      label="Three strings, one below the other, each drawn at both ends of its swing. The first is one long bow, the second two halves with a still point in the middle, the third three pieces with two still points"
+      size={[640, 268]}
+      narrow={[350, 268]}
+      draw={(narrow) => {
+        const [left, right] = narrow ? [6, 300] : [10, 540];
+        const rows = [
+          { y: 54, high: 40 },
+          { y: 146, high: 30 },
+          { y: 226, high: 24 },
+        ];
+        return rows.map(({ y, high }, row) => {
+          const pieces = row + 1;
+          const swing = (size: number) =>
+            curve(0, 1, 121, (x) => [
+              left + (right - left) * x,
+              y - size * high * sin(pieces * PI * x),
+            ]);
+          return (
+            <g key={pieces}>
+              <path className="axis" d={`M${left} ${y}H${right}`} />
+              <path className="thin" d={swing(-1) + swing(-0.5) + swing(0.5)} />
+              <path className="line" d={swing(1)} />
+              {range(pieces + 1).map((i) => (
+                <circle
+                  key={i}
+                  className="cut"
+                  cx={n(left + ((right - left) * i) / pieces)}
+                  cy={y}
+                  r={5}
+                />
+              ))}
+              <text className="note strong" x={narrow ? 350 : 640} y={y + 5} textAnchor="end">
+                {pieces * 110}
+                {narrow ? "" : " a second"}
+              </text>
+            </g>
+          );
+        });
+      }}
+    >
+      {children}
+    </Drawing>
+  );
+}
+
+/** The three ways moment by moment, and their sum, which starts again whenever the slowest does. */
+export function BackAgain({ children }: Caption) {
+  return (
+    <Drawing
+      label="Four curves, one below the other. The first swings slowly, the second twice as fast, the third three times as fast. The last is all of them together. Blue dashed lines go through all four wherever the first one starts again, and there the last one always has the same high top"
+      size={[640, 312]}
+      narrow={[350, 312]}
+      draw={(narrow) => {
+        const [left, right] = narrow ? [8, 304] : [10, 540];
+        const rounds = narrow ? 3 : 5;
+        const x = (round: number) => left + ((right - left) * (round + 0.25)) / rounds;
+        const parts = [1, 0.72, 0.52];
+        const rows = [30, 90, 144];
+        const base = 246;
+        const line = (y: number, high: number, at: (turn: number) => number) =>
+          curve(-0.25, rounds - 0.25, 420, (round) => [x(round), y - high * at(2 * PI * round)]);
+        const all = (turn: number) =>
+          parts.reduce((sum, size, i) => sum + size * cos((i + 1) * turn), 0);
+        return (
+          <>
+            <path
+              className="axis"
+              d={[...rows, base].map((y) => `M${left} ${y}H${right}`).join("")}
+            />
+            <g className="blue">
+              {range(rounds).map((round) => (
+                <path key={round} className="dashed" d={`M${n(x(round))} 6V${base + 44}`} />
+              ))}
+            </g>
+            {rows.map((y, i) => (
+              <g key={y}>
+                <path className="line" d={line(y, 21 * parts[i], (turn) => cos((i + 1) * turn))} />
+                <text className="note strong" x={narrow ? 350 : 640} y={y + 5} textAnchor="end">
+                  {(i + 1) * 110}
+                  {narrow ? "" : " a second"}
+                </text>
+              </g>
+            ))}
+            <path className="line" d={line(base, 21, all)} />
+            <text className="note strong" x={narrow ? 350 : 640} y={base + 5} textAnchor="end">
+              {narrow ? "all" : "all together"}
+            </text>
+            <g className="blue">
+              {range(rounds).map((round) => (
+                <g key={round}>
+                  {[...rows.map((y, i) => y - 21 * parts[i]), base - 21 * all(0)].map((y) => (
+                    <circle key={y} className="cut" cx={n(x(round))} cy={n(y)} r={5} />
+                  ))}
+                </g>
+              ))}
+            </g>
+          </>
+        );
+      }}
+    >
+      {children}
+    </Drawing>
+  );
+}
+
+/** Two walkers side by side: two steps for one always meet, and a little more than one hardly ever. */
+export function Steps({ children }: Caption) {
+  return (
+    <Drawing
+      label="Three rows of points. The points in the middle row are the slow steps. The upper row has two points for each of them, in blue, and every second one is joined to a step in the middle. The lower row, in orange, has slightly more points than the middle one, and only the first and the last are joined to it"
+      size={[640, 250]}
+      narrow={[350, 250]}
+      draw={(narrow) => {
+        const [left, right] = narrow ? [10, 340] : [12, 628];
+        const count = narrow ? 5 : 10;
+        const x = (step: number) => left + ((right - left) * step) / count;
+        const [top, middle, low] = [44, 132, 220];
+        const quick = range(count * 2 + 1).map((i) => i / 2);
+        const near = range(count + 2).map((i) => (i * count) / (count + 1));
+        return (
+          <>
+            <path
+              className="axis"
+              d={[top, middle, low].map((y) => `M${left} ${y}H${right}`).join("")}
+            />
+            <g className="blue">
+              {range(count + 1).map((step) => (
+                <path key={step} className="line" d={`M${n(x(step))} ${top}V${middle}`} />
+              ))}
+              {quick.map((step) => (
+                <circle key={step} className="cut" cx={n(x(step))} cy={top} r={5} />
+              ))}
+            </g>
+            <g className="orange">
+              {[0, count].map((step) => (
+                <path key={step} className="line" d={`M${n(x(step))} ${low}V${middle}`} />
+              ))}
+              {near.map((step) => (
+                <circle key={step} className="cut" cx={n(x(step))} cy={low} r={5} />
+              ))}
+            </g>
+            {range(count + 1).map((step) => (
+              <circle key={step} className="cut" cx={n(x(step))} cy={middle} r={5.5} />
+            ))}
+            <text className="note" x={left - 4} y={top - 18}>
+              the child, two steps for one
+            </text>
+            <text className="note" x={left + 6} y={middle - 16}>
+              the man
+            </text>
+            <text className="note" x={left + 8} y={low - 18}>
+              a child who is only a little faster
+            </text>
+          </>
+        );
+      }}
+    >
+      {children}
+    </Drawing>
   );
 }
 
@@ -108,7 +511,7 @@ export function Stacks({ children }: Caption) {
     abs(sin(part * PI * at)) / part ** 2 / at / (1 - at);
   return (
     <Drawing
-      label="Two rows of twelve lines, for the parts of a note at 110, 220, 330 and so on. Pulled in the middle, every second line is missing and the others shrink fast. Pulled near the end all are there and stay longer"
+      label="Two rows of twelve lines, for the ways a string swings, at 110, 220, 330 and so on. Pulled in the middle, every second line is missing and the others shrink fast. Pulled near the end all are there and stay longer"
       size={[640, 268]}
       narrow={[350, 268]}
       draw={(narrow) => {
@@ -158,56 +561,48 @@ export function Stacks({ children }: Caption) {
   );
 }
 
-/** The parts of 110 Hz against those of 220 and of 165: which fall on one that's there already. */
-export function AlreadyThere({ children }: Caption) {
+/** What is in the mix of a note of 110, and of one twice as fast: all of the second is in the first. */
+export function Shared({ children }: Caption) {
   return (
     <Drawing
-      label="Three rows of points on one scale of frequencies. The parts of 110 are in the middle row. All parts of 220, above, hang on one of them. Of the parts of 165, below, only every second one does"
-      size={[640, 214]}
-      narrow={[350, 214]}
+      label="Two rows of points on one scale. The lower row has a point at 110, 220, 330 and so on. The upper row has one at 220, 440, 660, and a blue line joins each of them to the point below it"
+      size={[640, 196]}
+      narrow={[350, 196]}
       draw={(narrow) => {
-        const [left, right] = narrow ? [40, 340] : [44, 624];
-        const x = (hz: number) => left + ((right - left) * hz) / 1360;
-        const [top, middle, low] = [36, 106, 176];
-        const parts = (hz: number) => range(Math.floor(1330 / hz)).map((i) => hz * (i + 1));
+        const [left, right] = narrow ? [10, 340] : [12, 628];
+        const count = narrow ? 8 : 12;
+        const x = (part: number) => left + ((right - left) * (part - 0.35)) / (count + 0.1);
+        const [top, low] = [44, 138];
+        const parts = range(count).map((i) => i + 1);
         return (
           <>
-            {[
-              { y: top, name: "220", hz: 220 },
-              { y: middle, name: "110", hz: 110 },
-              { y: low, name: "165", hz: 165 },
-            ].map(({ y, name }) => (
-              <g key={name}>
-                <path className="axis" d={`M${left} ${y}H${right}`} />
-                <text className="note strong" x={0} y={y + 5}>
-                  {name}
-                </text>
-              </g>
-            ))}
+            <path className="axis" d={`M${left} ${top}H${right}M${left} ${low}H${right}`} />
             <g className="blue">
-              {parts(220).map((hz) => (
-                <path key={hz} className="line" d={`M${n(x(hz))} ${top}V${middle}`} />
-              ))}
-              {parts(330).map((hz) => (
-                <path key={hz} className="line" d={`M${n(x(hz))} ${low}V${middle}`} />
-              ))}
-              {parts(220).map((hz) => (
-                <circle key={hz} className="cut" cx={n(x(hz))} cy={top} r={5} />
-              ))}
-              {parts(330).map((hz) => (
-                <circle key={hz} className="cut" cx={n(x(hz))} cy={low} r={5} />
-              ))}
-            </g>
-            {parts(110).map((hz) => (
-              <circle key={hz} className="cut" cx={n(x(hz))} cy={middle} r={5} />
-            ))}
-            <g className="orange">
-              {parts(165)
-                .filter((hz) => hz % 330)
-                .map((hz) => (
-                  <circle key={hz} className="cut" cx={n(x(hz))} cy={low} r={5} />
+              {parts
+                .filter((part) => part % 2 === 0)
+                .map((part) => (
+                  <g key={part}>
+                    <path className="line" d={`M${n(x(part))} ${top}V${low}`} />
+                    <circle className="cut" cx={n(x(part))} cy={top} r={5} />
+                  </g>
                 ))}
             </g>
+            {parts.map((part) => (
+              <g key={part}>
+                <circle className="cut" cx={n(x(part))} cy={low} r={5} />
+                {(!narrow || part % 2 === 1 || part === count) && (
+                  <text className="note" x={n(x(part))} y={low + 30} textAnchor="middle">
+                    {(part * 110).toLocaleString("en-US")}
+                  </text>
+                )}
+              </g>
+            ))}
+            <text className="note" x={left - 4} y={top - 18}>
+              the child
+            </text>
+            <text className="note" x={left - 4} y={low - 18}>
+              the man
+            </text>
           </>
         );
       }}

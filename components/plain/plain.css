@@ -750,6 +750,64 @@ body:has(.plain) {
   overflow: hidden;
 }
 
+/* A question for whoever wants to go deeper. The answer is set a little smaller, beside a thin line. */
+.plain-ask {
+  position: relative;
+}
+
+.plain .plain-ask > button {
+  align-items: baseline;
+  width: 100%;
+  color: var(--plain-soft);
+  font-style: italic;
+  font-size: inherit;
+  text-align: left;
+  transition: color var(--plain-move);
+}
+
+.plain-ask > button::before {
+  position: relative;
+  top: -0.14em;
+}
+
+.plain .plain-ask > button:is(:hover, [aria-expanded="true"]) {
+  color: var(--plain-ink);
+}
+
+.plain-ask > .plain-fold > div {
+  position: relative;
+  padding-left: 22px;
+  font-size: 17.5px;
+}
+
+.plain-ask > .plain-fold > div::before {
+  position: absolute;
+  inset: 6px auto 8px 0;
+  width: 1px;
+  background: var(--plain-rule);
+  content: "";
+}
+
+.plain-ask > .plain-fold > div > * {
+  margin-block: 0;
+}
+
+.plain-ask > .plain-fold > div > * + * {
+  margin-top: 16px;
+}
+
+.plain-ask > .plain-fold > div > figure {
+  margin: 34px 0;
+}
+
+.plain-post-body .plain-ask figcaption {
+  counter-increment: none;
+}
+
+.plain-post-body .plain-ask figcaption::before {
+  content: none;
+}
+
 .plain-note {
   display: none;
 }
@@ -1184,7 +1242,7 @@ body:has(.plain) {
   display: none;
 }
 
-.plain-contents button {
+:is(.plain-contents, .plain-ask) button {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -1197,7 +1255,8 @@ body:has(.plain) {
   transition: opacity var(--plain-move);
 }
 
-.plain-contents button::before {
+:is(.plain-contents, .plain-ask) button::before {
+  flex: none;
   width: 5px;
   height: 5px;
   border: solid currentColor;

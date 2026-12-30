@@ -32,6 +32,8 @@ Inside a post:
 - Three backticks and a language name, like `c`, start a code block. `text` is for output. `{4-5}` after the name marks
   lines 4 and 5, and `{4-5 refused}` marks them in red.
 - `$a^2$` is a formula in a line. `$$` on the lines above and below puts it on its own.
+- In `.mdx`, `<More ask="A question?">`, an empty line, the answer, an empty line and `</More>` make a line that opens when it's
+  pressed. It's for whoever wants to go deeper. The post has to make sense without it.
 - Use `.md` for text and pictures. Use `.mdx` to write a drawing straight into the post, inside `<Figure caption="…">`. In
   `.mdx`, `[a word](#part-name)` and a piece of a drawing with `id="part-name"` light each other up. In `.mdx`, write `\{` and `\<` for a bare `{` or `<`.
 
