@@ -70,6 +70,21 @@ export function postLayout({ headings }: { headings: Heading[] }) {
           element.tagName = "side-note";
           element.properties = { number: text(link) };
           element.children = structuredClone(note);
+
+          // The number stays with the word before it, so it never starts a line on its own.
+          const at = parent.children.indexOf(element);
+          const before = parent.children[at - 1];
+          if (before?.type === "text") {
+            const cut = before.value.lastIndexOf(" ") + 1;
+            const word: Element = {
+              type: "element",
+              tagName: "span",
+              properties: { className: ["plain-together"] },
+              children: [{ type: "text", value: before.value.slice(cut) }, element],
+            };
+            before.value = before.value.slice(0, cut);
+            parent.children.splice(at, 1, word);
+          }
         }
       }
 

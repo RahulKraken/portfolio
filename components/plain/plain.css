@@ -530,6 +530,10 @@ body:has(.plain) {
 }
 
 /* Side notes */
+.plain-together {
+  white-space: nowrap;
+}
+
 .plain-note-number {
   position: relative;
   padding: 0 1px;
@@ -551,6 +555,7 @@ body:has(.plain) {
 .plain-note {
   position: relative;
   display: none;
+  white-space: normal;
   margin-block: 10px;
   padding-left: 16px;
   border-left: 2px solid var(--plain-rule);
