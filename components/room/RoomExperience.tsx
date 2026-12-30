@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -507,6 +508,9 @@ export default function RoomExperience() {
           <a href={`mailto:${site.email}`}>
             Contact <Arrow />
           </a>
+          <Link href="/">
+            Home <Arrow />
+          </Link>
         </nav>
       )}
       <nav

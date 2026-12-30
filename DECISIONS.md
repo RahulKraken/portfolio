@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12-30 — Plain front page, 3D room moves to /room
+
+**Decision:** `/` is a plain page laid out like a researcher’s homepage: name, a short introduction, a photo, and a row of links. White background, black text, ordinary blue links. Beside it are `/blog` (empty until Rahul writes something), `/list-100`, and `/obsessions`. The 3D studio moves to `/room`, with one “Home” link added to its menu. `/notes` and old essay URLs redirect to `/blog`; `/track`, `/strength`, `/music`, `/building`, and `/engineering` redirect to `/room`.
+
+**Options considered:** keeping the 3D room as the front page; plain black and white; a drawn story line; coloured headers; two quieter versions.
+
+**Chosen and why:** Rahul picked the plain version in chat and pointed to researchers’ websites as the example. No posts are written ahead of him.
+
+**How to reverse:** revert the PR.
+
 ## 2026-10-26 — Simplify studio controls and add social links
 
 **Decision:** Remove the reset-camera, pan/rotate, and day/night *buttons* from the studio corner. Keep mute and the four-dot menu. Add always-visible GitHub, LinkedIn, and X links (URLs live in `lib/site.ts`). Bound the camera look-at so pan cannot send the room off-screen. Night mode stays reachable in-world by clicking the desk lamp (pointer cursor, skip-nav toggle); daylight is still the default. There is no corner sun/moon button.

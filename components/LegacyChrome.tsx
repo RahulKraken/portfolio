@@ -6,7 +6,8 @@ import { Eyes } from "./home/Eyes";
 import { Cursor } from "./Cursor";
 export function LegacyChrome() {
   const path = usePathname();
-  if (path === "/") return null;
+  // only the retained legacy page still wears the old nav, cursor and eyes
+  if (path !== "/ride") return null;
   return (
     <>
       <Nav />

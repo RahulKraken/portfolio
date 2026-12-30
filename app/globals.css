@@ -89,82 +89,12 @@ p {
   top: 0.5rem;
 }
 
-/* ——— Interior pages: notes are for reading, so they are paper ——— */
-.page,
+/* ——— Essay pages: for reading, so they are paper ——— */
 .essay-wrap {
   min-height: 100svh;
   background: var(--paper);
   color: var(--ink);
   color-scheme: light;
-}
-
-.page {
-  padding: clamp(6rem, 16vh, 9rem) var(--pad) 5rem;
-}
-
-.page h1 {
-  margin-bottom: 1.25rem;
-  font-size: clamp(3.25rem, 10vw, 8rem);
-  font-weight: 500;
-  line-height: 0.9;
-  letter-spacing: -0.05em;
-}
-
-.lede {
-  max-width: 36rem;
-  margin-bottom: 2.4rem;
-  font-size: 1.25rem;
-  line-height: 1.45;
-  color: var(--mute);
-}
-
-.grid-100 {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 0.35rem;
-  margin: 2rem 0 2.5rem;
-}
-
-.cell-100 {
-  aspect-ratio: 1;
-  border: 1px solid var(--line);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  display: grid;
-  place-items: center;
-}
-
-.cell-100.is-on {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
-}
-
-.notes-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-width: 44rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.notes-list a {
-  display: block;
-  padding: 1.4rem 0;
-  border-top: 1px solid var(--line);
-  text-decoration: none;
-}
-
-.notes-list h2 {
-  margin-bottom: 0.4rem;
-  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.03em;
-}
-
-.notes-list p {
-  color: var(--mute);
 }
 
 .essay-wrap {
@@ -289,18 +219,6 @@ p {
     filter: none;
     opacity: 1;
     transition: none;
-  }
-}
-
-@media (max-width: 900px) {
-  .grid-100 {
-    grid-template-columns: repeat(5, 1fr);
-  }
-}
-
-@media (max-width: 520px) {
-  .cell-100 {
-    font-size: 0.625rem;
   }
 }
 
