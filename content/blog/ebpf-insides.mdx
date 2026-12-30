@@ -7,4 +7,10 @@ part: 3
 draft: true
 ---
 
+<VerifierFigure>Before a program may run, the kernel's verifier follows [its branches](#part-branches) without running it. [One branch](#part-bad) that could read memory it shouldn't is enough, and the program is refused.</VerifierFigure>
+
+<Gap />
+
+<RegistersFigure>A program works with eleven registers of 64 bits each. A [call](#part-call) takes [its arguments](#part-arguments) from r1 to r5 and uses them up, [the answer](#part-answer) comes back in r0, and [r6 to r9](#part-kept) stay as they were. r10 always points at [the program's stack](#part-frame).</RegistersFigure>
+
 <Gap />

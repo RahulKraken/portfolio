@@ -1,29 +1,7 @@
 "use client";
 
+import { curve, ease, n, near, TAU, WIDTH, type Caption } from "./draw";
 import { Moving } from "./Moving";
-
-type Caption = { children: React.ReactNode };
-
-const TAU = Math.PI * 2;
-const WIDTH = 640;
-
-/** Fixed decimals, so the server and the browser write the same path. */
-const n = (value: number) => value.toFixed(2);
-
-function curve(y: (x: number) => number, from = 0, to = WIDTH, step = 2) {
-  let d = "";
-  for (let x = from; x <= to; x += step) d += `${d ? "L" : "M"}${n(x)} ${n(y(x))}`;
-  return d;
-}
-
-/** Slow at both ends, for x from 0 to 1. */
-const ease = (x: number) => {
-  const c = Math.min(1, Math.max(0, x));
-  return c * c * (3 - 2 * c);
-};
-
-/** 1 at zero distance, fading out over `reach`. */
-const near = (distance: number, reach: number) => Math.max(0, 1 - Math.abs(distance) / reach);
 
 /** A string swings, and its middle draws a wave. */
 export function StringFigure({ children }: Caption) {

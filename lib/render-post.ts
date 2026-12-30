@@ -6,6 +6,8 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkSmartypants from "remark-smartypants";
 import { Figure } from "@/components/blog/Figure";
+import * as bikeFigures from "@/components/blog/BikeFigures";
+import * as ebpfFigures from "@/components/blog/EbpfFigures";
 import { Gap } from "@/components/blog/Gap";
 import * as musicFigures from "@/components/blog/MusicFigures";
 import { SideNote } from "@/components/blog/SideNote";
@@ -28,7 +30,16 @@ export async function renderPost({ body, format }: Post) {
     ],
   });
   return {
-    content: Content({ components: { Figure, Gap, ...musicFigures, "side-note": SideNote } }),
+    content: Content({
+      components: {
+        Figure,
+        Gap,
+        ...bikeFigures,
+        ...ebpfFigures,
+        ...musicFigures,
+        "side-note": SideNote,
+      },
+    }),
     headings,
   };
 }
