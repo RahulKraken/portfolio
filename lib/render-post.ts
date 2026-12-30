@@ -13,6 +13,7 @@ import * as ebpfFigures from "@/components/blog/EbpfFigures";
 import * as hearingFigures from "@/components/blog/HearingFigures";
 import * as inferenceFigures from "@/components/blog/InferenceFigures";
 import * as kernelFigures from "@/components/blog/KernelFigures";
+import * as mapReduceFigures from "@/components/blog/MapReduceFigures";
 import * as musicFigures from "@/components/blog/MusicFigures";
 import { Photo } from "@/components/blog/Photo";
 import { FoldedNote, SideNote } from "@/components/blog/SideNote";
@@ -46,6 +47,7 @@ export async function renderPost({ body, format, picture, slug }: Post) {
         ...hearingFigures,
         ...inferenceFigures,
         ...kernelFigures,
+        ...mapReduceFigures,
         ...musicFigures,
         img: Photo,
         "side-note": SideNote,

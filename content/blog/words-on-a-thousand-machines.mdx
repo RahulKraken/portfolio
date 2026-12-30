@@ -1,0 +1,127 @@
+---
+title: How to count words on a thousand machines
+date: 2026-12-30
+tags: software
+description: MapReduce, from the inside
+picture: WordsGather
+draft: true
+---
+
+What's the most common word in the source code of Linux?
+
+On one computer that's a short program. Read everything, keep a table, add one for every word. Version 6.12 is 86,618 files and 1.5 GB of text, and on the machine behind this post it took 49 seconds.[^machine] The answer is `define`, 5,688,885 times.
+
+Now do it for a terabyte. At that speed it takes nine hours. In August 2004 Google's machines read 3,288 terabytes for jobs like this one, and that would be three and a half years.[^paper]
+
+So you take more machines. And the moment you have a thousand of them, counting isn't your problem any more. The words you want to add up are on different machines. Machines die while you're counting. Others don't die, they just get slow, and that turns out to be worse.
+
+MapReduce was Google's way out of this. You write two small functions, and something else worries about the thousand machines. The interesting part is what those two functions are not allowed to do.
+
+## Why not just split it up?
+
+Give each of four machines a quarter of the text. A quarter of the time, done.
+
+Except now you have four tables, and every one of them has `define` in it. Nobody knows the answer. Somebody has to put the tables together, and if that's one machine, it becomes the slow part. With a thousand machines it has a thousand tables to go through.
+
+The way out is to split the second half of the work too, but by word this time. One machine adds up `define`, another one adds up `struct`. Then the others have to know where to send what, and you don't want a thousand machines asking around for every word.
+
+So nobody asks. Everybody uses the same rule: turn the word into a number, divide by how many machines are adding up, take the remainder.
+
+```python
+machine = crc32(word) % 4
+```
+
+For `define` that gives 0, on every machine, every time. They never talked to each other and they still agree.
+
+<ByWord>What four machines counted in the Linux source, and where it went. The four counts of define all end up in one place.</ByWord>
+
+## What do you write?
+
+Two functions. This is all of it for counting words:
+
+```python
+def map(text):
+    for word in WORD.findall(text.lower()):
+        yield word, 1
+
+def reduce(word, counts):
+    return sum(counts)
+```
+
+`map` gets a piece of the text and says what it saw. `reduce` gets one word, and everything that anybody said about that word. In between, the pairs are sent to the right machine and sorted, so that everything about one word lies next to each other. You don't write that part. You also don't write anything about machines, files or networks.
+
+If you've ever typed this, you know the trick already:
+
+```sh
+cat *.c | grep -oE '[a-z_]{2,}' | sort | uniq -c
+```
+
+`grep` is the map, `sort` brings the same words together, and `uniq -c` is the reduce. MapReduce is that line, stretched over a room full of computers.
+
+It looks too small to be useful for anything but words. But say `map` goes through web pages, and for every link it gives you the page it points to and the page it's on. Then `reduce` gets one page and everybody who links to it. Or let `map` give you a line only if it matches something, and you have a `grep` for terabytes. When the paper came out, Google was building its search index as a row of five to ten of these.[^index]
+
+## What moves?
+
+If you do it exactly as written, `map` says "define, 1" more than five million times. All together that's 114,377,799 ones going over the network. And the network was what everybody was short of.
+
+But why send a one and another one, when you can send a two? Each machine can add up its own piece before anything leaves.
+
+<AddFirst>Thirteen words in a row from one small file, lib/clz_ctz.c. Their ones become six pairs before anything leaves the machine.</AddFirst>
+
+For the whole of Linux that leaves 4,785,592 pairs, 24 times less. It's the same `reduce`, just run early, and the paper calls it a combiner. It only works because a sum doesn't care how you group it. Try it with a median and you get a wrong answer, because the median of a few medians isn't the median.
+
+The other end is even better. The text itself doesn't have to move at all. It's already lying on the disks of those same machines, in blocks, with a few copies of each one. So one machine, the master, looks for somebody who already has the block, and gives the work to them. The program is a few kilobytes and the data is terabytes, so you send the program.[^local]
+
+## What if a machine dies?
+
+If you own one computer, you don't plan for this. With a thousand of them it's a normal Tuesday. In that August, an average job used 157 machines and lost 1.2 of them on the way.
+
+The master pings everybody. If one stops answering, it's dead, and the piece it was working on goes to someone else. That part is easy to guess. The other part isn't: the pieces it had already finished are done again as well.
+
+That's because a finished `map` leaves its pairs on its own disk. Nobody has fetched them yet, and now the disk is gone too. With a finished `reduce` it's different. Its answer went to the shared file system, where there are copies, so it stays done.
+
+You can try this on one computer. Here are four workers, each with a folder that plays its disk. After 8 seconds one gets killed and its folder is deleted.
+
+<MachineDied>One bar is one piece of text, 16 MB of it. Red was finished and got lost with the machine. Orange is the same pieces, done again. The dark bars at the end are the adding up.</MachineDied>
+
+It took 19.2 seconds, and 13.5 when nobody died. The answer was the same, down to the last word.
+
+Look at what didn't happen. Nobody saved a backup, and nobody had to work out what the dead machine was in the middle of. You can do that because of what you gave up when you wrote `map`. It gets a piece of text and it returns pairs, and that's all it does. It can't keep a counter somewhere on the side, and it can't ask another machine. So the same piece gives the same pairs, today or tomorrow, here or on any other machine. Losing work is only annoying when you can't do it again.
+
+There's one more thing that has to be right. A machine can die halfway through writing a file. So it writes under a temporary name, and renames the file when it's complete. A rename either happened or it didn't. There's no half.
+
+And if the master dies? Then you start over. There's only one of those, so it hardly ever happens, and Google left it at that.
+
+## What if it's only slow?
+
+A dead machine is easy, because you know it's dead. A slow one keeps answering. It says it's fine, it's working on it, and it's not lying.
+
+It really happens. The paper talks about a disk with small errors that went from 30 MB a second to 1. It also talks about a bug that switched off the processor's caches, and everything on those machines took a hundred times longer.
+
+Make one of our four workers eight times slower, and look at what the others do.
+
+<MachineSlow>On top, three machines finish and then wait for the slow one. Below, whoever runs out of work takes a copy of a piece that is still running. That's the orange.</MachineSlow>
+
+On top it takes 32.3 seconds, more than twice as long, and all of that is waiting. Three machines sit there with nothing to do because one piece isn't back yet.
+
+You could try to find out what's wrong with the slow one. The master doesn't bother. When there's nothing left to hand out, it hands out the pieces that are still running, a second time. Whoever comes back first wins, and the other result is thrown away. That's 20.2 seconds.
+
+You can only do that because doing a piece twice doesn't hurt. It's the same thing that saved us when a machine died. At Google, sorting a terabyte took 891 seconds this way, and 1,283 without the second copies.[^backup]
+
+## Where does it hurt?
+
+Every `reduce` has to wait for the very last `map`. The word it's adding up could still show up in the last piece, and there's no way to know before you've seen it.
+
+Then there's the word everybody has. The rule sends all of `define` to one machine, and adding up first saved us here: that machine got one number from each of our 82 pieces, not five million ones. If you can't add up first, you feel it. Take the example with the links. Some pages have a handful of links pointing at them, and some have half of the web. Whoever gets those is still working when everybody else has gone home.
+
+But mostly it hurts between the jobs. Nobody runs just one. What comes out of the first is what goes into the second, and it goes there by way of a disk. And not only once per job.
+
+<ThroughDisks>Two jobs in a row. Everything goes to a disk five times, and between the jobs it's written with copies.</ThroughDisks>
+
+If you run through the data once, fine. But a lot of work goes over the same data again and again, each time with a slightly better guess, and then you spend most of your life reading back what you just wrote. Those disks are what makes it so safe to lose a machine. So the next question is whether you can throw them out and still survive. You can, and it's called Spark.
+
+[^machine]: A small cloud machine with 4 cores. A word here is two or more letters or underscores in a row, and upper case counts as lower case, so `DEFINE` is `define`. The program is about a hundred lines of Python, which is one reason it isn't faster.
+[^paper]: Jeffrey Dean and Sanjay Ghemawat, [MapReduce: Simplified Data Processing on Large Clusters](https://storage.googleapis.com/gweb-research2023-media/pubtools/4449.pdf), 2004. It's thirteen pages and you can read it in an evening. Everything about Google in this post is from there.
+[^index]: The names come from Lisp, which has had a map and a reduce for a very long time.
+[^local]: Google's file system cut everything into blocks of 64 MB and kept three copies of most, on different machines. If none of those is free, the master picks a machine close to one of them.
+[^backup]: That's 44% longer. The second copies cost a few percent more work.

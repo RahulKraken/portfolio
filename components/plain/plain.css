@@ -850,6 +850,10 @@ body:has(.plain) {
   stroke-opacity: 0.55;
 }
 
+.plain-moving .strong-wire {
+  stroke: #9cc4df;
+}
+
 .plain-moving .event {
   stroke: #8a8a8a;
 }
