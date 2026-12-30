@@ -18,6 +18,8 @@ let drawn = false;
 type Ring = {
   /** x, y, the way outwards (nx, ny) and how thick, for every point. */
   points: Float32Array;
+  /** Where every point is in this frame. */
+  moved: Float32Array;
   radius: number;
 };
 
@@ -43,7 +45,12 @@ function rings(face: ImageData): Ring[] {
     const count = Math.max(20, Math.round((radius * Math.PI * 2) / 2.5));
     let piece: number[] = [];
     const close = () => {
-      if (piece.length > 15) found.push({ points: new Float32Array(piece), radius });
+      if (piece.length > 15)
+        found.push({
+          points: new Float32Array(piece),
+          moved: new Float32Array((piece.length / 5) * 2),
+          radius,
+        });
       piece = [];
     };
     for (let k = 0; k <= count; k++) {
@@ -88,13 +95,11 @@ export function Portrait({ alt }: { alt: string }) {
       pen.setTransform(scale, 0, 0, scale, 0, 0);
       pen.clearRect(0, 0, WIDE, HIGH);
       pen.fillStyle = INK;
-      pen.beginPath();
       const reach = (spread / SPREAD) * 520;
-      for (const { points, radius } of art) {
+      for (const { points, moved, radius } of art) {
         const grown = smooth((reach - radius) / 90);
         if (!grown) break;
         const total = points.length / 5;
-        const moved = new Float32Array(total * 2);
         for (let i = 0; i < total; i++) {
           const x = points[i * 5];
           const y = points[i * 5 + 1];
@@ -121,6 +126,7 @@ export function Portrait({ alt }: { alt: string }) {
           moved[i * 2] = x + points[i * 5 + 2] * push;
           moved[i * 2 + 1] = y + points[i * 5 + 3] * push;
         }
+        pen.beginPath();
         for (let side = 1; side >= -1; side -= 2)
           for (let k = 0; k < total; k++) {
             const i = side > 0 ? k : total - 1 - k;
@@ -130,8 +136,8 @@ export function Portrait({ alt }: { alt: string }) {
             if (side > 0 && !k) pen.moveTo(x, y);
             else pen.lineTo(x, y);
           }
+        pen.fill();
       }
-      pen.fill();
     };
 
     const tick = (now: number) => {
@@ -186,8 +192,9 @@ export function Portrait({ alt }: { alt: string }) {
 
     const fit = () => {
       const dense = Math.min(3, window.devicePixelRatio || 1);
-      sheet.width = Math.round(sheet.clientWidth * dense);
-      sheet.height = Math.round((sheet.clientWidth * dense * HIGH) / WIDE);
+      const wide = sheet.getBoundingClientRect().width * dense;
+      sheet.width = Math.round(wide);
+      sheet.height = Math.round((wide * HIGH) / WIDE);
       if (!frame && art.length) paint();
     };
     const size = new ResizeObserver(fit);

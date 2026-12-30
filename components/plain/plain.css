@@ -1085,6 +1085,13 @@ body:has(.plain) {
   animation-timing-function: var(--glide);
 }
 
+/* On a big monitor everything grows a little, so the page doesn't sit small in the middle. */
+@media (min-width: 1800px) and (min-height: 1100px) {
+  .plain {
+    zoom: 1.2;
+  }
+}
+
 @media (min-width: 1280px) {
   .plain-post {
     display: grid;
