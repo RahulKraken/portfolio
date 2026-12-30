@@ -99,8 +99,8 @@ body:has(.plain) {
 /* Front page */
 .plain-home {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 330px;
-  gap: 64px 56px;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 44px 24px;
   align-items: center;
 }
 
@@ -130,8 +130,10 @@ body:has(.plain) {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 368 / 482;
-  -webkit-tap-highlight-color: transparent;
+  aspect-ratio: 960 / 1012;
+  /* the clip's white is a hair darker than the page's */
+  filter: brightness(1.02);
+  pointer-events: none;
 }
 
 /* The newest posts on the front page, each with a piece of its picture */
@@ -1211,7 +1213,8 @@ body:has(.plain) {
 
   .plain-portrait {
     order: -1;
-    width: 230px;
+    width: 290px;
+    margin: -14px 0 -20px -26px;
   }
 
   .plain-posts li {

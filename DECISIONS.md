@@ -1,12 +1,12 @@
 # Decisions
 
-## 2026-12-30 — The portrait is rings, and the front page shows the newest posts
+## 2026-12-30 — The front page plays the ripple portrait
 
-**Decision:** the portrait is drawn in the browser as rings that spread from the ear, thicker where the face is darker (`components/plain/Portrait.tsx`, `public/portrait.png`). They spread once, bend a little near the pointer, and a press sends a wave. `public/portrait.svg` is the same drawing for readers without scripts. Under the text stand the three newest posts that have a picture, each with a piece of it.
+**Decision:** the portrait is the clip from the link preview, `public/og/ripple-portrait-v1.mp4`, made for a white page as `public/ripple-portrait.mp4`: the same frames and timing, enlarged, near-black, with lines that thin out and fade away from the face. Under the text stand the three newest posts that have a picture, each with a piece of it.
 
-**Options considered:** the dots from before; tracing the old ripple drawing as it is; a photo.
+**Options considered:** newsprint dots; rings spreading from the ear, drawn in the browser, which bent near the pointer.
 
-**Chosen and why:** Rahul found the dots blurry and not artistic, and asked for more on the page. The only picture of him here is the ripple drawing in `app/opengraph-image.jpg`. Its line thickness holds the light and dark of his face, so the new drawing is made from that. A sharp photo would give more detail and can replace `portrait.png` in the same form.
+**Chosen and why:** Rahul found the dots blurry and the rings’ movement weird, and asked for softer edges and the animation he already had. What drew that clip isn’t in this repo, so the new one is made from its frames.
 
 ## 2026-12-30 — One way of moving
 

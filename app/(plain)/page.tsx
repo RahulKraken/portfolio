@@ -36,7 +36,7 @@ export default function HomePage() {
           </Link>
         </p>
       </div>
-      <Portrait alt="Portrait of Rahul drawn in rings that spread from his ear" />
+      <Portrait alt="Portrait of Rahul in ink lines that ripple outward like water" />
       <NewestPosts />
     </div>
   );
