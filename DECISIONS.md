@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12-30 — Blog posts are text files with categories and series
+
+**Decision:** A post is one Markdown or MDX file in `content/blog/`, in one or more categories and, optionally, a numbered series. `/blog` lists dated titles, with a series as one group. Category names become links once they have a post. Drafts show only in previews. A post is laid out in one serif column with its contents at the left, side notes at the right, and numbered captions; both margins fold into the column on small screens. Text and pictures only for now.
+
+**Options considered:** a CMS; Next.js’s MDX imports; reading the files with `@mdx-js/mdx` at build time.
+
+**Chosen and why:** reading files keeps a post to one text file with a short header, and leaves the bundler alone. The categories are Rahul’s, and he pointed to the Thinking Machines blog for the layout; all posts are his own words.
+
+**How to reverse:** revert the commit; no posts depend on it yet.
+
 ## 2026-12-30 — Plain front page, 3D room moves to /room
 
 **Decision:** `/` is a plain page laid out like a researcher’s homepage: name, a short introduction, a portrait in newsprint dots, and a row of links. White background, black text, ordinary blue links. Beside it are `/blog` (empty until Rahul writes something), `/list-100`, and `/obsessions`. The 3D studio moves to `/room`, with one “Home” link added to its menu. `/notes` and old essay URLs redirect to `/blog`; `/track`, `/strength`, `/music`, `/building`, and `/engineering` redirect to `/room`.

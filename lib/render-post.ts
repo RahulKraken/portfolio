@@ -1,0 +1,28 @@
+import { evaluate } from "@mdx-js/mdx";
+import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+import rehypeHighlight from "rehype-highlight";
+import rehypeKatex from "rehype-katex";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import { Figure } from "@/components/blog/Figure";
+import { SideNote } from "@/components/blog/SideNote";
+import type { Post } from "./blog";
+import { postLayout, type Heading } from "./post-layout";
+
+/** Turns a post's text into page content. Formulas become MathML, so they need no extra styles or fonts. */
+export async function renderPost({ body, format }: Post) {
+  const headings: Heading[] = [];
+  const { default: Content } = await evaluate(body, {
+    Fragment,
+    jsx,
+    jsxs,
+    format,
+    remarkPlugins: [remarkGfm, remarkMath],
+    rehypePlugins: [
+      [rehypeKatex, { output: "mathml", throwOnError: true }],
+      rehypeHighlight,
+      [postLayout, { headings }],
+    ],
+  });
+  return { content: Content({ components: { Figure, "side-note": SideNote } }), headings };
+}

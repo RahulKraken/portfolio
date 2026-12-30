@@ -56,5 +56,6 @@ in `lib/`. Published images live in `public/photos/`, with current flipbook fram
 under `public/photos/print/seq/`.
 
 Originals live in `photos-raw/`, which is git-ignored and is not backed up by Git
-pushes. Verify `public/cv.pdf` before linking it in the redesign. `/blog` is
-currently empty; `/notes` and historical essay URLs redirect there, rather than serving an essay.
+pushes. Verify `public/cv.pdf` before linking it in the redesign. Blog posts are text files in
+`content/blog/`; its README says how to add one. `/blog` is empty until Rahul writes the first
+post, and `/notes` and historical essay URLs redirect there.

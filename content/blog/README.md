@@ -1,0 +1,35 @@
+# Adding a post
+
+One post is one text file in this folder. The file name is its address: `hello.mdx` opens at `/blog/hello`.
+
+```
+---
+title: The title
+date: 2027-01-31
+category: music, physics
+series: Name of the series
+part: 1
+draft: true
+---
+
+The post.
+```
+
+- `title`, `date` and `category` are required. A post can be in more than one category.
+- `series` and `part` go together. Leave both out for a single post.
+- `draft: true` shows the post in previews only, never on the live site.
+- `description` is optional: the line that link previews show.
+- `image` is optional: a picture under the title, like `/blog/picture.png`. `imageAlt` describes it.
+- The categories are a list at the top of `lib/blog.ts`. Add a line there to add one.
+
+Inside a post:
+
+- `## A section` appears in the contents list at the left.
+- `[^1]` in a line, and `[^1]: The note.` at the end of the file, make a side note.
+- Pictures go in `public/blog/`. `![what it shows](/blog/picture.png "The caption")` on its own line is numbered.
+- Three backticks and a language name, like `c`, start a code block.
+- `$a^2$` is a formula in a line. `$$` on the lines above and below puts it on its own.
+- Use `.md` for text and pictures. Use `.mdx` to write a drawing straight into the post, inside `<Figure caption="…">`. In `.mdx`, write `\{` and `\<` for a bare `{` or `<`.
+
+Files that start with `_` are never listed and never live. `_filler.mdx` is one: it is filler that shows
+the layout, at `/blog/_filler` in a preview. Delete it, and `public/blog/filler.svg`, before the site goes live.

@@ -17,7 +17,11 @@ export function PlainNav() {
         <Link
           key={l.href}
           href={l.href}
-          aria-current={path === l.href ? "page" : undefined}
+          aria-current={
+            path === l.href
+              ? "page"
+              : path.startsWith(`${l.href}/`) || undefined
+          }
         >
           {l.label}
         </Link>
