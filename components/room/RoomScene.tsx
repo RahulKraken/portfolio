@@ -8,6 +8,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import * as THREE from "three";
@@ -221,12 +222,7 @@ function CameraRig({
   loaderGone,
 }: Pick<
   SceneProps,
-  | "selected"
-  | "entered"
-  | "arrived"
-  | "reduced"
-  | "onArrive"
-  | "loaderGone"
+  "selected" | "entered" | "arrived" | "reduced" | "onArrive" | "loaderGone"
 >) {
   const controls = useRef<CameraControls>(null);
   const { size, camera, invalidate } = useThree();
@@ -360,6 +356,23 @@ function CameraRig({
     />
   );
 }
+/**
+ * Counts up from 0, one step every other frame. Making and drawing the whole room at once holds
+ * the browser up for a second or more, so the furniture comes in piece by piece behind the loader,
+ * and the pouring coffee keeps moving.
+ */
+function usePieces(all: number) {
+  const [pieces, setPieces] = useState(0);
+  useEffect(() => {
+    if (pieces >= all) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setPieces(pieces + 1));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pieces, all]);
+  return pieces;
+}
+const PIECES = 9;
 function Room({
   selected,
   entered,
@@ -375,9 +388,11 @@ function Room({
   onDismiss,
   loaderGone,
 }: SceneProps & { onToggle: () => void }) {
+  const pieces = usePieces(PIECES);
+  const complete = pieces === PIECES;
   useEffect(() => {
-    onReady();
-  }, [onReady]);
+    if (complete) onReady();
+  }, [complete, onReady]);
   return (
     <>
       <color attach="background" args={[night ? "#20292a" : "#e7e6e2"]} />
@@ -403,93 +418,111 @@ function Room({
       />
       <StudioEnvironment night={night} />
       <group position={[0, -0.08, 0]}>
-        <Desk onSelect={onSelect} onEnter={onEnter} />
-        <Chair />
-        {(["projects", "work"] as const).map((id) => (
+        {pieces > 0 && (
+          <>
+            <Desk onSelect={onSelect} onEnter={onEnter} />
+            <Chair />
+          </>
+        )}
+        {(["projects", "work"] as const)
+          .slice(0, Math.max(0, pieces - 1))
+          .map((id) => (
+            <Pickable
+              key={id}
+              id={id}
+              at={laptops[id].at}
+              label={id === "projects" ? "Personal projects" : "The day job"}
+              onSelect={onSelect}
+              selected={selected}
+            >
+              <Laptop
+                id={id}
+                screenContent={selected === id ? screenContent : null}
+                interactive={arrived}
+              />
+            </Pickable>
+          ))}
+        {/* generated models face +z, toward the visitor, like the floor plan expects */}
+        {pieces > 3 && (
           <Pickable
-            key={id}
-            id={id}
-            at={laptops[id].at}
-            label={id === "projects" ? "Personal projects" : "The day job"}
+            id="travel"
+            at={layout.duke}
+            label="On the road · KTM"
             onSelect={onSelect}
             selected={selected}
           >
-            <Laptop
-              id={id}
-              screenContent={selected === id ? screenContent : null}
-              interactive={arrived}
-            />
+            <group rotation={[0, BIKE_YAW, 0]} scale={1.7}>
+              <KtmCorner />
+            </group>
           </Pickable>
-        ))}
-        {/* generated models face +z, toward the visitor, like the floor plan expects */}
-        <Pickable
-          id="travel"
-          at={layout.duke}
-          label="On the road · KTM"
-          onSelect={onSelect}
-          selected={selected}
-        >
-          <group rotation={[0, BIKE_YAW, 0]} scale={1.7}>
-            <KtmCorner />
-          </group>
-        </Pickable>
-        <Pickable
-          id="track"
-          at={layout.ducati}
-          label="On the track · Ducati"
-          onSelect={onSelect}
-          selected={selected}
-        >
-          {/* on its paddock stands and pit mat, nose turned in toward the desk so the main view
+        )}
+        {pieces > 4 && (
+          <Pickable
+            id="track"
+            at={layout.ducati}
+            label="On the track · Ducati"
+            onSelect={onSelect}
+            selected={selected}
+          >
+            {/* on its paddock stands and pit mat, nose turned in toward the desk so the main view
               meets its exhaust side, not its headlights (1 m = 1.7 units) */}
-          <group rotation={[0, BIKE_YAW, 0]} scale={1.7}>
-            <TrackCorner />
-          </group>
-        </Pickable>
-        <Pickable
-          id="music"
-          at={layout.music}
-          label="A little Pink Floyd?"
-          onSelect={onSelect}
-          selected={selected}
-        >
-          {/* music sits 0.585 above the floor */}
-          <group rotation={[0, -0.5, 0]} position={[0, -0.585, 0]}>
-            <MusicCorner />
-          </group>
-        </Pickable>
-        <Pickable
-          id="coffee"
-          at={layout.coffee}
-          label="The coffee corner"
-          onSelect={onSelect}
-          selected={selected}
-        >
-          <CoffeeCorner />
-        </Pickable>
-        <Pickable
-          id="track"
-          at={layout.leathers}
-          label="Riding gear"
-          onSelect={onSelect}
-          selected={selected}
-        >
-          {/* the suit faces into the room */}
-          <group rotation={[0, Math.PI / 2, 0]}>
-            <LeathersRail />
-          </group>
-        </Pickable>
-        <Pickable
-          id="track"
-          at={layout.table}
-          label="Riding gear"
-          onSelect={onSelect}
-          selected={selected}
-        >
-          <group rotation={[0, Math.PI / 2, 0]}>
-            <GearTable />
-          </group>
-        </Pickable>
+            <group rotation={[0, BIKE_YAW, 0]} scale={1.7}>
+              <TrackCorner />
+            </group>
+          </Pickable>
+        )}
+        {pieces > 5 && (
+          <Pickable
+            id="music"
+            at={layout.music}
+            label="A little Pink Floyd?"
+            onSelect={onSelect}
+            selected={selected}
+          >
+            {/* music sits 0.585 above the floor */}
+            <group rotation={[0, -0.5, 0]} position={[0, -0.585, 0]}>
+              <MusicCorner />
+            </group>
+          </Pickable>
+        )}
+        {pieces > 6 && (
+          <Pickable
+            id="coffee"
+            at={layout.coffee}
+            label="The coffee corner"
+            onSelect={onSelect}
+            selected={selected}
+          >
+            <CoffeeCorner />
+          </Pickable>
+        )}
+        {pieces > 7 && (
+          <Pickable
+            id="track"
+            at={layout.leathers}
+            label="Riding gear"
+            onSelect={onSelect}
+            selected={selected}
+          >
+            {/* the suit faces into the room */}
+            <group rotation={[0, Math.PI / 2, 0]}>
+              <LeathersRail />
+            </group>
+          </Pickable>
+        )}
+        {pieces > 8 && (
+          <Pickable
+            id="track"
+            at={layout.table}
+            label="Riding gear"
+            onSelect={onSelect}
+            selected={selected}
+          >
+            <group rotation={[0, Math.PI / 2, 0]}>
+              <GearTable />
+            </group>
+          </Pickable>
+        )}
         <Lamp night={night} onToggle={onToggle} />
       </group>
       <mesh

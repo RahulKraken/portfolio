@@ -11,6 +11,12 @@ type Axis = "x" | "y" | "z";
 export const models = ["boots-rodin", "helmet-rodin", "suit-rodin"] as const;
 export type ModelName = (typeof models)[number];
 
+/** Where each model ends up, by what was asked of it. Measuring every point of one takes a while. */
+const fitted = new Map<
+  string,
+  { scale: THREE.Vector3; position: THREE.Vector3 }
+>();
+
 const url = (name: ModelName) => `/models/${name}.glb`;
 
 /**
@@ -46,28 +52,38 @@ export function Model({
     inner.rotation.set(...turn);
     const pivot = new THREE.Group();
     pivot.add(inner);
-    pivot.updateMatrixWorld(true);
-    // precise bounds: a turned mesh's rotated bounding box overstates its size and lifts it
-    // off whatever it rests on (the helmet, tipped back onto its chin bar and neck roll)
-    const dims = new THREE.Box3()
-      .setFromObject(inner, true)
-      .getSize(new THREE.Vector3());
-    if (Array.isArray(fit)) {
-      inner.scale.setScalar(fit[1] / dims[fit[0]]);
+    const known = fitted.get(name + key);
+    if (known) {
+      inner.scale.copy(known.scale);
+      inner.position.copy(known.position);
     } else {
-      const given = (Object.keys(fit) as Axis[]).filter((a) => fit[a]);
-      const uniform = fit[given[0]]! / dims[given[0]];
-      inner.scale.set(
-        fit.x ? fit.x / dims.x : uniform,
-        fit.y ? fit.y / dims.y : uniform,
-        fit.z ? fit.z / dims.z : uniform,
-      );
-    }
-    if (!native) {
       pivot.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(inner, true);
-      const center = box.getCenter(new THREE.Vector3());
-      inner.position.set(-center.x, -box.min.y, -center.z);
+      // precise bounds: a turned mesh's rotated bounding box overstates its size and lifts it
+      // off whatever it rests on (the helmet, tipped back onto its chin bar and neck roll)
+      const dims = new THREE.Box3()
+        .setFromObject(inner, true)
+        .getSize(new THREE.Vector3());
+      if (Array.isArray(fit)) {
+        inner.scale.setScalar(fit[1] / dims[fit[0]]);
+      } else {
+        const given = (Object.keys(fit) as Axis[]).filter((a) => fit[a]);
+        const uniform = fit[given[0]]! / dims[given[0]];
+        inner.scale.set(
+          fit.x ? fit.x / dims.x : uniform,
+          fit.y ? fit.y / dims.y : uniform,
+          fit.z ? fit.z / dims.z : uniform,
+        );
+      }
+      if (!native) {
+        pivot.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(inner, true);
+        const center = box.getCenter(new THREE.Vector3());
+        inner.position.set(-center.x, -box.min.y, -center.z);
+      }
+      fitted.set(name + key, {
+        scale: inner.scale.clone(),
+        position: inner.position.clone(),
+      });
     }
     inner.traverse((o) => {
       const mesh = o as THREE.Mesh;

@@ -14,6 +14,7 @@ The post.
 ```
 
 - `title`, `date` and `tags` are required. A tag is any word; two words get a hyphen, like `rabbit-holes`.
+- `order` is only for posts of the same day: 1 stands above 2 in the list.
 - `draft: true` shows the post in previews only, never on the live site.
 - `description` is optional: the line under the title, also shown in link previews.
 - `image` is optional: a picture under the title, like `/blog/picture.png`. `imageAlt` describes it.

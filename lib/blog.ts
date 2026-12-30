@@ -6,6 +6,8 @@ export type Post = {
   title: string;
   /** YYYY-MM-DD */
   date: string;
+  /** Place among posts of the same day, counted from the top of the list. */
+  order: number;
   description?: string;
   /** Picture under the title, like /blog/picture.png, and the words that describe it. */
   image?: string;
@@ -48,6 +50,7 @@ function parse(file: string): Post {
   if (!fields.title) fail("title is missing");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.date ?? "") || Number.isNaN(Date.parse(fields.date)))
     fail("date has to look like 2027-01-31");
+  if (!/^\d*$/.test(fields.order ?? "")) fail("order has to be a whole number");
 
   const tags = (fields.tags ?? "")
     .split(",")
@@ -59,6 +62,7 @@ function parse(file: string): Post {
     slug: file.replace(/\.mdx?$/, ""),
     title: fields.title.replaceAll("'", "’"),
     date: fields.date,
+    order: Number(fields.order || 0),
     description: fields.description || undefined,
     image: fields.image || undefined,
     imageAlt: fields.imageAlt || undefined,
@@ -77,7 +81,10 @@ export function allPosts(): Post[] {
     .filter((file) => /\.mdx?$/.test(file) && file !== "README.md")
     .map(parse)
     .filter((post) => showDrafts || !(post.draft || post.unlisted))
-    .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+    .sort(
+      (a, b) =>
+        b.date.localeCompare(a.date) || a.order - b.order || a.title.localeCompare(b.title),
+    );
 }
 
 export function listedPosts(tag?: string): Post[] {
