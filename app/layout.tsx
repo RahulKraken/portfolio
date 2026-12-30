@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Bodoni_Moda, Geist, Geist_Mono } from "next/font/google";
 import { LegacyChrome } from "@/components/LegacyChrome";
+import { PageMotion } from "@/components/plain/PageMotion";
 import { site } from "@/lib/site";
 import "./globals.css";
+import "./motion.css";
 import "./home.css";
 import "./ride.css";
 
@@ -85,6 +87,7 @@ export default function RootLayout({
         </a>
         <div id="content">{children}</div>
         <LegacyChrome />
+        <PageMotion />
       </body>
     </html>
   );

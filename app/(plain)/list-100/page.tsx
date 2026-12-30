@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Proof } from "@/components/plain/Proof";
 import { list100, list100Filler } from "@/lib/list-100";
 
 export const metadata: Metadata = { title: "List 100", description: "List 100." };
@@ -21,12 +22,7 @@ export default function List100Page() {
               {title}
               {link && <a href={link.href}>{link.text}</a>}
             </span>
-            {picture && (
-              <a href={picture.src}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- size isn't known from the text file */}
-                <img src={picture.src} alt={picture.alt} loading="lazy" />
-              </a>
-            )}
+            {picture && <Proof src={picture.src} alt={picture.alt} />}
           </li>
         ))}
       </ol>

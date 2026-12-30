@@ -4,6 +4,7 @@
 
    Type: Newsreader for what you read, Libre Franklin for everything around it. Reading text is
    19px on 29px lines, in a column of about 70 characters. */
+
 html:has(.plain),
 body:has(.plain) {
   background: #fff;
@@ -21,7 +22,7 @@ body:has(.plain) {
   --plain-sans: var(--font-plain-sans), "Franklin Gothic", Arial, sans-serif;
   --plain-serif: var(--font-plain-serif), Georgia, serif;
   --plain-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --plain-move: 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  --plain-move: var(--quick) var(--glide);
   width: min(860px, 100% - 40px);
   margin-inline: auto;
   padding-bottom: 96px;
@@ -36,13 +37,20 @@ body:has(.plain) {
 
 .plain a {
   color: var(--plain-link);
-  text-decoration: none;
-  text-decoration-thickness: 1px;
+  text-decoration: underline 1px transparent;
   text-underline-offset: 0.18em;
+  transition:
+    color var(--plain-move),
+    opacity var(--plain-move),
+    text-decoration-color var(--plain-move);
 }
 
 .plain a:hover {
-  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+}
+
+.plain :is(a, button):active {
+  opacity: 0.55;
 }
 
 .plain :focus-visible {
@@ -267,7 +275,47 @@ body:has(.plain) {
   font: 15px/1.5 var(--plain-sans);
 }
 
-.plain-checklist img {
+.plain-proof {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  transition: opacity var(--plain-move);
+}
+
+.plain-proof-big {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-out;
+}
+
+.plain-proof-big[open] {
+  display: grid;
+  place-items: center;
+}
+
+.plain-proof-big::backdrop {
+  background: #fff;
+  opacity: 0;
+  transition: opacity var(--move) var(--glide);
+}
+
+.plain-proof-big[data-open]::backdrop {
+  opacity: 1;
+}
+
+.plain-proof-big img {
+  max-width: min(1100px, 100vw - 40px);
+  max-height: calc(100dvh - 40px);
+  transition: transform var(--move) var(--glide);
+}
+
+.plain-proof img {
   display: block;
   width: 108px;
   height: 72px;
@@ -280,13 +328,12 @@ body:has(.plain) {
   color: inherit;
 }
 
-.plain :is(.plain-post-body, .plain-note) :is(p, li, figcaption, small) a {
+.plain .plain-post-body :is(p, li, figcaption, aside) a {
   color: #5c5c5c;
-  text-decoration: underline;
   text-decoration-color: #c9c9c9;
 }
 
-.plain :is(.plain-post-body, .plain-note) :is(p, li, figcaption, small) a:hover {
+.plain .plain-post-body :is(p, li, figcaption, aside) a:hover {
   text-decoration-color: currentColor;
 }
 
@@ -404,6 +451,15 @@ body:has(.plain) {
   display: block;
   max-width: 100%;
   height: auto;
+}
+
+.plain-post figure > img {
+  background: var(--plain-block);
+  transition: opacity var(--travel) var(--glide);
+}
+
+.plain-post figure > img[data-waiting] {
+  opacity: 0;
 }
 
 .plain-post-body > figure {
@@ -552,28 +608,64 @@ body:has(.plain) {
   content: "";
 }
 
+/* Folded away until it is asked for. The row grows, so what is below moves with it. */
+.plain-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--move) var(--glide),
+    opacity var(--move) var(--glide),
+    visibility var(--move);
+}
+
+.plain-fold[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+.plain-fold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .plain-note {
-  position: relative;
   display: none;
-  white-space: normal;
-  margin-block: 10px;
-  padding-left: 16px;
-  border-left: 2px solid var(--plain-rule);
+}
+
+:is(.plain-note, .plain-note-folded) {
   color: var(--plain-soft);
   font-size: 16px;
   line-height: 1.45;
-  transition: color var(--plain-move);
 }
 
-.plain-note[data-open] {
+.plain-post-body > .plain-note-folded {
+  margin-top: 0;
+}
+
+.plain-note-folded > div {
+  position: relative;
+  padding-left: 16px;
+}
+
+/* The space sits inside the fold, so it opens and closes with it. */
+.plain-note-folded > div::before {
   display: block;
+  height: 12px;
+  content: "";
 }
 
-.plain-note[data-lit] {
-  color: var(--plain-ink);
+.plain-note-folded > div::after {
+  position: absolute;
+  inset: 14px auto 2px 0;
+  width: 2px;
+  background: var(--plain-rule);
+  content: "";
 }
 
-.plain-note sup {
+:is(.plain-note, .plain-note-folded) sup {
   font: 11px/0 var(--plain-sans);
   vertical-align: 0.5em;
 }
@@ -581,9 +673,7 @@ body:has(.plain) {
 /* A word and the part of a drawing it names */
 .plain-post a[href^="#part-"] {
   color: inherit;
-  text-decoration: underline dotted 1px;
-  text-decoration-color: #999;
-  transition: color var(--plain-move);
+  text-decoration: underline dotted 1px #999;
 }
 
 .plain-post svg :is([id^="part-"], [data-part]) {
@@ -601,6 +691,7 @@ body:has(.plain) {
 /* Drawings that move: ink and grey, and a colour only on the thing to follow. */
 .plain-moving svg {
   width: 100%;
+  text-rendering: geometricPrecision;
   overflow: visible;
   color: var(--plain-ink);
   fill: currentColor;
@@ -643,7 +734,7 @@ body:has(.plain) {
 
 .plain-moving .appear {
   opacity: 0;
-  transition: opacity 300ms ease-out;
+  transition: opacity var(--move) var(--glide);
 }
 
 .plain-moving .appear[data-on] {
@@ -689,6 +780,14 @@ body:has(.plain) {
 .plain-moving .walked {
   stroke: var(--plain-ink);
   stroke-width: 1.8;
+}
+
+.plain-moving .ink {
+  stroke: var(--plain-ink);
+}
+
+.plain-moving .blue > path.fill {
+  fill: #79b0d6;
 }
 
 .plain-moving .pointer {
@@ -746,6 +845,24 @@ body:has(.plain) {
   color: var(--plain-ink);
 }
 
+/* Both words are there, one over the other, and swap by fading. */
+.plain-moving button {
+  display: inline-grid;
+  transition:
+    color var(--plain-move),
+    opacity var(--plain-move);
+}
+
+.plain-moving button span {
+  grid-area: 1 / 1;
+  transition: opacity var(--plain-move);
+}
+
+.plain-moving button:not([data-playing]) span:first-child,
+.plain-moving button[data-playing] span:last-child {
+  opacity: 0;
+}
+
 /* Under a title there is no caption, so the button waits below the corner. */
 .plain-moving > button {
   position: absolute;
@@ -757,7 +874,6 @@ body:has(.plain) {
 @media (hover: hover) {
   .plain-moving > button:not(:focus-visible) {
     opacity: 0;
-    transition: opacity var(--plain-move);
   }
 
   .plain-moving:hover > button {
@@ -781,10 +897,31 @@ body:has(.plain) {
   display: none;
 }
 
-.plain-contents summary {
-  padding-block: 10px;
-  font-size: 15px;
+.plain-contents button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 15px/1.5 var(--plain-sans);
   cursor: pointer;
+  transition: opacity var(--plain-move);
+}
+
+.plain-contents button::before {
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.3px 1.3px 0;
+  content: "";
+  transform: rotate(-45deg);
+  transition: transform var(--move) var(--glide);
+}
+
+.plain-contents button[aria-expanded="true"]::before {
+  transform: translateY(-2px) rotate(45deg);
 }
 
 .plain-contents ol {
@@ -850,15 +987,25 @@ body:has(.plain) {
   animation: none;
 }
 
-/* The text waits, so the moving title has the paper to itself. */
-::view-transition-new(.plain-text) {
-  animation: 260ms 160ms ease-out both plain-note;
+/* The old page leaves quickly, and the new one comes in while a shared title is on its way. */
+::view-transition-old(.plain-page-out) {
+  animation: var(--quick) var(--glide) both plain-leave;
+}
+
+::view-transition-new(.plain-page-in) {
+  animation: var(--move) 120ms var(--glide) both plain-arrive;
 }
 
 ::view-transition-group(.plain-title),
 ::view-transition-group(.plain-row) {
-  animation-duration: 420ms;
-  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  animation-duration: var(--travel);
+  animation-timing-function: var(--glide);
+}
+
+::view-transition-old(.plain-title),
+::view-transition-new(.plain-title) {
+  animation-duration: var(--travel);
+  animation-timing-function: var(--glide);
 }
 
 @media (min-width: 1280px) {
@@ -899,7 +1046,7 @@ body:has(.plain) {
     display: block;
   }
 
-  .plain-contents details {
+  .plain-contents > :is(button, .plain-fold) {
     display: none;
   }
 
@@ -913,7 +1060,7 @@ body:has(.plain) {
     background: var(--plain-ink);
     opacity: 0;
     transition:
-      transform 420ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform var(--move) var(--glide),
       opacity var(--plain-move);
   }
 
@@ -922,13 +1069,22 @@ body:has(.plain) {
   }
 
   .plain-note {
+    position: relative;
     display: block;
     float: right;
     clear: right;
     width: 240px;
     margin: 3px -296px 20px 0;
-    padding: 0;
-    border: 0;
+    white-space: normal;
+    transition: color var(--plain-move);
+  }
+
+  .plain-note[data-lit] {
+    color: var(--plain-ink);
+  }
+
+  .plain-note-folded {
+    display: none;
   }
 
   /* A thin line reaches across the margin to the note being pointed at. */
@@ -1023,7 +1179,7 @@ body:has(.plain) {
     gap: 0 14px;
   }
 
-  .plain-checklist img {
+  .plain-proof img {
     width: 84px;
     height: 56px;
   }
@@ -1031,17 +1187,14 @@ body:has(.plain) {
 
 @media (prefers-reduced-motion: no-preference) {
   .plain-checklist path {
-    animation: plain-tick 420ms 260ms ease-out backwards;
-  }
-
-  .plain-note[data-open] {
-    animation: plain-note 220ms ease-out;
+    animation: plain-tick var(--travel) 260ms var(--glide) backwards;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .plain *,
-  .plain *::before {
+  .plain *::before,
+  .plain *::backdrop {
     transition: none !important;
   }
 
@@ -1058,8 +1211,14 @@ body:has(.plain) {
   }
 }
 
-@keyframes plain-note {
+@keyframes plain-arrive {
   from {
+    opacity: 0;
+  }
+}
+
+@keyframes plain-leave {
+  to {
     opacity: 0;
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { painter } from "./paint";
 
 const QUIET = "(prefers-reduced-motion: reduce)";
 const NARROW = "(max-width: 640px)";
@@ -46,50 +47,76 @@ export function Moving({
   children?: React.ReactNode;
 }) {
   const figure = useRef<HTMLElement>(null);
-  const [seconds, setSeconds] = useState(from);
   const [choice, setChoice] = useState<boolean>();
   const quiet = useMedia(QUIET);
   const small = useMedia(NARROW);
   const playing = choice ?? !quiet;
 
+  /** How far the drawing has got, and how fast its time runs, from 0 to 1. */
+  const seconds = useRef(from);
+  const speed = useRef(0);
+  const latest = useRef(draw);
+
   useEffect(() => {
-    if (!playing || !figure.current) return;
+    latest.current = draw;
+  });
+
+  // The speed eases, so a drawing glides to a stop and back into motion from wherever it is.
+  useEffect(() => {
+    const target = figure.current;
+    const svg = target?.querySelector("svg");
+    if (!target || !svg) return;
+    const paint = painter(svg);
+    const isNarrow = svg.classList.contains("narrow");
+    const show = () => paint(latest.current(seconds.current, isNarrow));
+    if (seconds.current !== from) show();
+
     let frame = 0;
     let last = 0;
+    let seen = false;
     const tick = (now: number) => {
-      const passed = last ? Math.min(now - last, 50) / 1000 : 0;
+      const passed = last ? Math.min(now - last, 100) / 1000 : 0;
       last = now;
-      setSeconds((before) => before + passed);
-      frame = requestAnimationFrame(tick);
+      const goal = playing && seen ? 1 : 0;
+      speed.current += (goal - speed.current) * (1 - Math.exp(-passed / 0.14));
+      if (goal === 0 && speed.current < 0.004) speed.current = 0;
+      if (passed && speed.current) {
+        seconds.current += passed * speed.current;
+        show();
+      }
+      frame = goal || speed.current ? requestAnimationFrame(tick) : 0;
     };
     const watch = new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(frame);
+      seen = entry.isIntersecting;
+      if (frame) return;
       last = 0;
-      if (entry.isIntersecting) frame = requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
     });
-    watch.observe(figure.current);
+    watch.observe(target);
     return () => {
       watch.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [playing]);
+  }, [playing, small, from]);
 
-  const svg = (box: [number, number], isNarrow: boolean, className?: string) => (
-    <svg className={className} viewBox={`0 0 ${box[0]} ${box[1]}`} role="img" aria-label={label}>
-      {draw(seconds, isNarrow)}
-    </svg>
-  );
   const button = (
-    <button type="button" onClick={() => setChoice(!playing)}>
-      {playing ? "Pause" : "Play"}
+    <button
+      type="button"
+      aria-label={playing ? "Pause" : "Play"}
+      data-playing={playing || undefined}
+      onClick={() => setChoice(!playing)}
+    >
+      <span>Pause</span>
+      <span>Play</span>
     </button>
   );
+  const still = { label, from, draw };
 
   return (
     <figure ref={figure} className="plain-moving">
-      {!narrow && svg(size, false)}
-      {narrow && small !== true && svg(size, false, "wide")}
-      {narrow && small !== false && svg(narrow, true, "narrow")}
+      {!narrow && <Still {...still} size={size} />}
+      {narrow && small !== true && <Still {...still} size={size} className="wide" />}
+      {narrow && small !== false && <Still {...still} size={narrow} className="narrow" />}
       {children ? (
         <figcaption>
           {children} {button}
@@ -100,3 +127,32 @@ export function Moving({
     </figure>
   );
 }
+
+/** The first frame, which the server sends. After that the painter owns what is inside. */
+const Still = memo(
+  function Still({
+    label,
+    size,
+    className,
+    from,
+    draw,
+  }: {
+    label: string;
+    size: [width: number, height: number];
+    className?: string;
+    from: number;
+    draw: (seconds: number, narrow: boolean) => React.ReactNode;
+  }) {
+    return (
+      <svg
+        className={className}
+        viewBox={`0 0 ${size[0]} ${size[1]}`}
+        role="img"
+        aria-label={label}
+      >
+        {draw(from, className === "narrow")}
+      </svg>
+    );
+  },
+  () => true,
+);

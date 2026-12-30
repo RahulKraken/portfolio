@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Heading } from "@/lib/post-layout";
 import { scrollToElement } from "./scroll";
 
@@ -16,6 +16,8 @@ export function Contents({ headings: sections }: { headings: Heading[] }) {
   const nav = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState<string>();
   const [dot, setDot] = useState(0);
+  const [open, setOpen] = useState(false);
+  const fold = useId();
 
   useEffect(() => {
     const mark = () => {
@@ -69,10 +71,17 @@ export function Contents({ headings: sections }: { headings: Heading[] }) {
         />
         {list}
       </nav>
-      <details>
-        <summary>Contents</summary>
-        {list}
-      </details>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={fold}
+        onClick={() => setOpen(!open)}
+      >
+        Contents
+      </button>
+      <div id={fold} className="plain-fold" data-open={open || undefined}>
+        <div>{list}</div>
+      </div>
     </div>
   );
 }

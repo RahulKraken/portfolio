@@ -92,6 +92,9 @@ export function postLayout({ headings }: { headings: Heading[] }) {
         const image = children[0];
         const caption = image.properties.title;
         delete image.properties.title;
+        // A size in the file's name, like photo_2048x1024.jpeg, keeps its place while it loads.
+        const size = /_(\d+)x(\d+)\.\w+$/.exec(String(image.properties.src));
+        if (size) Object.assign(image.properties, { width: +size[1], height: +size[2] });
         element.tagName = "figure";
         if (caption)
           children.push({
@@ -116,6 +119,19 @@ export function postLayout({ headings }: { headings: Heading[] }) {
           parent.properties.style = `--from:${from - 1};--lines:${Number(mark[2] ?? from) - from + 1}`;
         }
       }
+    });
+
+    // On a phone a note unfolds below its paragraph, so each one is there a second time.
+    walk(root, (block, parent) => {
+      if (block.tagName !== "p" && block.tagName !== "li") return;
+      if (block.tagName === "li" && block.children.some((child) => isElement(child, "p"))) return;
+      const copies: Element[] = [];
+      walk(block, (note) => {
+        if (note.tagName === "side-note")
+          copies.push({ ...structuredClone(note), tagName: "folded-note" });
+      });
+      if (block.tagName === "li") block.children.push(...copies);
+      else parent.children.splice(parent.children.indexOf(block) + 1, 0, ...copies);
     });
   };
 }

@@ -97,15 +97,17 @@ export function KernelMemory() {
         const walk = between(now - i, 0, 0.62);
         const start = stops[0].to;
         const from = i ? stops[i - 1].to : start;
-        const refused = between(now, stops.length - 0.4, stops.length - 0.3);
+        const refused = between(now, stops.length - 0.42, stops.length - 0.15);
         const back = between(now, stops.length + 0.7, stops.length + 1.4);
         const spot = i ? along([from, stops[i].to], walk) : start;
         const here: Point = back ? along([stops[stops.length - 1].to, start], back) : spot;
-        const touched = (index: number) => now > index + 0.6;
+        const rest = 1 - back;
+        /** 0 before the program reaches a stop, 1 after, and back to 0 as the round ends. */
+        const touched = (index: number) => between(now, index + 0.45, index + 0.75) * rest;
         const counts = Array.from(
           { length: 8 },
           (_, row) =>
-            stops.filter((stop, index) => stop.count === row && touched(index)).length +
+            stops.reduce((sum, stop, index) => sum + (stop.count === row ? touched(index) : 0), 0) +
             [2, 0, 1, 4, 1, 2, 0, 3][row],
         );
         const wrong = stops[stops.length - 1].to;
@@ -123,7 +125,11 @@ export function KernelMemory() {
             <g className="orange">
               {Array.from({ length: 64 }, (_, k) => {
                 const used =
-                  k > 61 && stops.some((stop, index) => stop.own === 63 - k && touched(index));
+                  k > 61
+                    ? Math.max(
+                        ...stops.map((stop, index) => (stop.own === 63 - k ? touched(index) : 0)),
+                      )
+                    : 0;
                 return (
                   <rect
                     key={k}
@@ -132,7 +138,7 @@ export function KernelMemory() {
                     y={(own.y + Math.floor(k / 8)) * cell + 2.5}
                     width={15}
                     height={15}
-                    style={{ fillOpacity: used ? 0.95 : 0.16 }}
+                    style={{ fillOpacity: n(0.16 + 0.79 * used) }}
                   />
                 );
               })}
@@ -158,8 +164,8 @@ export function KernelMemory() {
                 width={15}
                 height={15}
                 style={{
-                  fillOpacity: n(0.95 * refused * (1 - back)),
-                  strokeOpacity: n(refused * (1 - back)),
+                  fillOpacity: n(0.95 * refused * rest),
+                  strokeOpacity: n(refused * rest),
                 }}
               />
             </g>
@@ -208,7 +214,7 @@ export function CopyOrCount({ children }: Caption) {
                   width={10}
                   height={10}
                   rx={1.5}
-                  style={{ strokeOpacity: n(between(x, 0, 14) * (1 - between(x, end - 14, end))) }}
+                  style={{ opacity: n(between(x, 0, 14) * (1 - between(x, end - 14, end))) }}
                 />
               );
             });
@@ -269,7 +275,10 @@ export function OnTheWay({ children }: Caption) {
       from={step * 2.6}
       draw={(t, narrow) => {
         const now = (t / step) % (stops.length + 0.8);
-        const run = 27 + Math.floor((t / step + stops.length + 0.8 - 2.4) / (stops.length + 0.8));
+        const rounds = (t / step + stops.length + 0.8 - 2.4) / (stops.length + 0.8);
+        const run = 27 + Math.floor(rounds);
+        // The new count fades in over the old one.
+        const fresh = between(rounds % 1, 0, 0.07);
         const total = stops.reduce((sum, stop) => sum + stop.w, 0);
         const space = (640 - total) / (stops.length - 1);
         let left = 0;
@@ -287,16 +296,18 @@ export function OnTheWay({ children }: Caption) {
               const x = narrow ? 175 - stop.w / 2 : left;
               const y = narrow ? 4 + i * 66 : 44;
               left += stop.w + space;
-              const lit = clamp(1 - Math.abs(now - i - 0.5) * 1.6);
+              const wire = narrow
+                ? `M175 ${y + 36}v28`
+                : `M${n(x + stop.w + 3)} 61h${n(space - 6)}`;
+              const lit = ease(1 - Math.abs(now - i - 0.5) * 1.3);
               const link = between(now, i + 0.8, i + 1.2) * (1 - between(now, i + 1.6, i + 2.2));
               return (
                 <g key={i}>
                   {i < stops.length - 1 && (
-                    <path
-                      className="wire"
-                      d={narrow ? `M175 ${y + 36}v28` : `M${n(x + stop.w + 3)} 61h${n(space - 6)}`}
-                      style={{ stroke: link > 0.4 ? "#202020" : undefined }}
-                    />
+                    <>
+                      <path className="wire" d={wire} />
+                      <path className="wire ink" d={wire} style={{ strokeOpacity: n(link) }} />
+                    </>
                   )}
                   <Box
                     x={x}
@@ -311,11 +322,14 @@ export function OnTheWay({ children }: Caption) {
                   {stop.tone && (
                     <text
                       className="note"
-                      x={n(narrow ? x + stop.w + 14 : x + stop.w / 2)}
+                      x={n(narrow ? x + stop.w + 14 : x + stop.w / 2 + 22)}
                       y={narrow ? y + 22 : 104}
-                      textAnchor={narrow ? "start" : "middle"}
+                      textAnchor={narrow ? "start" : "end"}
                     >
-                      {narrow ? run : `count is ${run}`}
+                      {!narrow && "count is "}
+                      <tspan style={{ fillOpacity: n(Math.abs(2 * fresh - 1)) }}>
+                        {fresh < 0.5 ? run - 1 : run}
+                      </tspan>
                     </text>
                   )}
                 </g>
@@ -331,10 +345,10 @@ export function OnTheWay({ children }: Caption) {
 }
 
 const byteParts = [
-  { bytes: [0], code: "*(u32 *)( ) =", says: "store 32 bits" },
-  { bytes: [1], code: "", says: "0 is r0, the value. a is r10, the address" },
-  { bytes: [2, 3], code: "", says: "at an offset of −4" },
-  { bytes: [4, 5, 6, 7], code: "", says: "a constant, not used by this one" },
+  { bytes: [0], says: "store 32 bits" },
+  { bytes: [1], says: "0 is r0, the value. a is r10, the address" },
+  { bytes: [2, 3], says: "at an offset of −4" },
+  { bytes: [4, 5, 6, 7], says: "a constant, not used by this one" },
 ];
 
 /** One real instruction, byte by byte. */
@@ -356,48 +370,74 @@ export function EightBytes({ children }: Caption) {
       narrow={[350, 124]}
       from={step * 1.5}
       draw={(t, narrow) => {
-        const now = Math.floor(t / step) % byteParts.length;
+        const at = t / step;
+        /** How much each part is lit. One fades out while the next fades in. */
+        const lit = byteParts.map((_, i) => {
+          const from = (((at - i) % byteParts.length) + byteParts.length) % byteParts.length;
+          return from < 1 ? between(from, 0, 0.22) : from < 1.22 ? 1 - between(from, 1, 1.22) : 0;
+        });
         const w = narrow ? 36 : 48;
         const gap = narrow ? 6 : 10;
         const left = ((narrow ? 350 : 640) - bytes.length * w - (bytes.length - 1) * gap) / 2;
-        const group = byteParts[now].bytes;
-        const middle = left + ((group[0] + group[group.length - 1] + 1) * (w + gap)) / 2 - gap / 2;
+        const whole = (part: number, className?: string) => (
+          <text
+            className="code large"
+            x={narrow ? 175 : 320}
+            y={18}
+            textAnchor="middle"
+            xmlSpace="preserve"
+          >
+            {line.map((piece, i) => (
+              <tspan
+                key={i}
+                className={className}
+                style={{ fillOpacity: part < 0 ? 1 : piece.part === part ? n(lit[part]) : 0 }}
+              >
+                {piece.text}
+              </tspan>
+            ))}
+          </text>
+        );
         return (
           <>
-            <text
-              className="code large"
-              x={narrow ? 175 : 320}
-              y={18}
-              textAnchor="middle"
-              xmlSpace="preserve"
-            >
-              {line.map((piece, i) => (
-                <tspan key={i} className={piece.part === now ? "strong orange" : "soft"}>
-                  {piece.text}
-                </tspan>
+            {whole(-1, "soft")}
+            <g className="orange">
+              {byteParts.map((_, part) => (
+                <g key={part}>{whole(part, "strong")}</g>
               ))}
-            </text>
-            {bytes.map((byte, i) => (
-              <Box
-                key={i}
-                x={left + i * (w + gap)}
-                y={50}
-                w={w}
-                mono
-                tone={group.includes(i) ? "orange" : undefined}
-                on={group.includes(i) ? 0.2 : 0}
-              >
-                {byte}
-              </Box>
-            ))}
-            <text
-              className="note"
-              x={n(clamp(middle, narrow ? 130 : 160, narrow ? 220 : 480))}
-              y={116}
-              textAnchor="middle"
-            >
-              {byteParts[now].says}
-            </text>
+            </g>
+            {bytes.map((byte, i) => {
+              const part = byteParts.findIndex((p) => p.bytes.includes(i));
+              const x = left + i * (w + gap);
+              return (
+                <g key={i}>
+                  <Box x={x} y={50} w={w} mono>
+                    {byte}
+                  </Box>
+                  <g style={{ opacity: n(lit[part]) }}>
+                    <Box x={x} y={50} w={w} mono tone="orange" on={0.2}>
+                      {byte}
+                    </Box>
+                  </g>
+                </g>
+              );
+            })}
+            {byteParts.map(({ bytes: group, says }, part) => {
+              const middle =
+                left + ((group[0] + group[group.length - 1] + 1) * (w + gap)) / 2 - gap / 2;
+              return (
+                <text
+                  key={part}
+                  className="note"
+                  x={n(clamp(middle, narrow ? 130 : 160, narrow ? 220 : 480))}
+                  y={116}
+                  textAnchor="middle"
+                  style={{ fillOpacity: n(lit[part]) }}
+                >
+                  {says}
+                </text>
+              );
+            })}
           </>
         );
       }}
@@ -428,21 +468,21 @@ export function Refused({ children }: Caption) {
         return rows.map(([code, knows], i) => {
           const y = 8 + i * line;
           const seen = between(now, i + 0.2, i + 0.6) * (1 - between(now, 5.8, 6.1));
-          const here = clamp(1 - Math.abs(now - i - 0.6) * 1.2);
+          const here = ease(1 - Math.abs(now - i - 0.6) * 1.2);
           const last = i === rows.length - 1;
           const w = 226;
           return (
             <g key={code}>
-              <Box
-                x={narrow ? 0 : 40}
-                y={y}
-                w={w}
-                mono
-                tone={last && seen > 0.5 ? "red" : undefined}
-                on={last ? 0.14 * seen : 0.09 * here}
-              >
+              <Box x={narrow ? 0 : 40} y={y} w={w} mono on={last ? 0 : 0.09 * here}>
                 {code}
               </Box>
+              {last && (
+                <g style={{ opacity: n(seen) }}>
+                  <Box x={narrow ? 0 : 40} y={y} w={w} mono tone="red" on={0.14}>
+                    {code}
+                  </Box>
+                </g>
+              )}
               <g style={{ opacity: n(seen) }} className={last ? "red" : undefined}>
                 {!narrow && <path className="wire" d={`M276 ${y + 17}h52`} />}
                 <text className="word" x={narrow ? 2 : 342} y={narrow ? y + 55 : y + 23}>
@@ -481,10 +521,17 @@ export function TwoWays({ children }: Caption) {
           [mid + side * arm, 232],
           [mid, 268],
         ];
+        // How much of the way lies above the if.
+        const fork = 44 / (44 + 2 * Math.hypot(arm, 35) + 114);
         const first = between(now, 0.2, 3.4);
-        const second = between(now, 4, 7.2);
+        const second = between(now, 4.1, 7.2);
         const fade = 1 - between(now, 8.9, 9.3);
-        const spot = now < 3.8 ? along(way(-1), first) : along(way(1), second);
+        // Down one side, back up to the if, then down the other.
+        const returning = between(now, 3.4, 4.1);
+        const spot =
+          now < 4.1
+            ? along(way(-1), first - (1 - fork) * returning)
+            : along(way(1), fork + (1 - fork) * second);
         const path = (side: number) =>
           `M${way(side)
             .map((p) => p.join(" "))
@@ -524,7 +571,10 @@ export function TwoWays({ children }: Caption) {
                 className="walked"
                 d={path(i ? 1 : -1)}
                 pathLength={1}
-                style={{ strokeDasharray: `${n(share)} 2`, strokeOpacity: n(fade) }}
+                style={{
+                  strokeDasharray: `${n(i ? fork + (1 - fork) * share : share)} 2`,
+                  strokeOpacity: n(i && !share ? 0 : fade),
+                }}
               />
             ))}
             <rect className="paper" x={mid - 110} y={4} width={220} height={38} rx={3} />
@@ -545,7 +595,7 @@ export function TwoWays({ children }: Caption) {
               cx={n(spot[0])}
               cy={n(spot[1])}
               r={5}
-              style={{ fillOpacity: n(now > 7.3 ? 0 : between(now, 0, 0.2)) }}
+              style={{ fillOpacity: n(between(now, 0, 0.25) * (1 - between(now, 7.2, 7.6))) }}
             />
           </>
         );
@@ -578,6 +628,7 @@ export function Doubling({ children }: Caption) {
         const [left, right, top, base] = [8, width - 14, 44, 270];
         const at = t % 10;
         const ifs = 1 + 29 * ease(clamp(at / 6));
+        const end = between(at, 0, 0.35) * (1 - between(at, 9.5, 9.95));
         const x = (i: number) => left + ((right - left) * (i - 1)) / 29;
         const y = (value: number) => base - (base - top) * Math.min(1, value / 1e6);
         const line = (values: number[]) => {
@@ -593,7 +644,7 @@ export function Doubling({ children }: Caption) {
         const grey = line(forgets);
         const whole = Math.floor(ifs);
         const count = (value: number) => value.toLocaleString("en-GB");
-        const done = whole >= 18;
+        const done = between(ifs, 17.6, 18.4);
         return (
           <>
             <path className="dotted" d={`M${left} ${top}H${right}`} />
@@ -612,29 +663,36 @@ export function Doubling({ children }: Caption) {
                 {i === 1 ? "1 if" : i}
               </text>
             ))}
-            <path className="line" d={grey.d} />
-            <circle cx={n(grey.end[0])} cy={n(grey.end[1])} r={4} />
-            <text
-              className="word"
-              x={n(Math.min(grey.end[0], right))}
-              y={base - 14}
-              textAnchor={ifs > 20 ? "end" : "start"}
-              style={{ fillOpacity: ifs > 21 ? 1 : 0 }}
-            >
-              forgets: {count(forgets[whole - 1])}
-            </text>
-            <g className="red">
-              <path className="line" d={red.d} />
-              <circle cx={n(red.end[0])} cy={n(red.end[1])} r={4} />
+            <g style={{ opacity: n(end) }}>
+              <path className="line" d={grey.d} />
+              <circle cx={n(grey.end[0])} cy={n(grey.end[1])} r={4} />
               <text
                 className="word"
-                x={n(red.end[0] - 14)}
-                y={n(clamp(red.end[1] + 5, top + 26, base - 14))}
+                x={n(grey.end[0])}
+                y={base - 14}
                 textAnchor="end"
-                style={{ fillOpacity: ifs > 9 ? 1 : 0 }}
+                style={{ fillOpacity: n(between(ifs, 22, 24)) }}
               >
-                {done ? "refused at 18" : `remembers: ${count(remembers[whole - 1])}`}
+                forgets: {count(forgets[whole - 1])}
               </text>
+              <g className="red">
+                <path className="line" d={red.d} />
+                <circle cx={n(red.end[0])} cy={n(red.end[1])} r={4} />
+                {[`remembers: ${count(remembers[Math.min(whole, 18) - 1])}`, "refused at 18"].map(
+                  (text, i) => (
+                    <text
+                      key={i}
+                      className="word"
+                      x={n(red.end[0] - 14)}
+                      y={n(clamp(red.end[1] + 5, top + 26, base - 14))}
+                      textAnchor="end"
+                      style={{ fillOpacity: n(i ? done : between(ifs, 8, 10) * (1 - done)) }}
+                    >
+                      {text}
+                    </text>
+                  ),
+                )}
+              </g>
             </g>
           </>
         );
@@ -681,7 +739,7 @@ export function ToMachineCode({ children }: Caption) {
                   cx={n(284 + 72 * go)}
                   cy={y + 17}
                   r={4}
-                  style={{ fillOpacity: go > 0 && go < 1 ? 1 : 0 }}
+                  style={{ fillOpacity: n(between(go, 0, 0.3) * (1 - between(go, 0.7, 1))) }}
                 />
               )}
               <g style={{ opacity: n(seen) }}>
@@ -699,6 +757,12 @@ export function ToMachineCode({ children }: Caption) {
   );
 }
 
+const squares = (from: number, to: number, square: (i: number) => string) => {
+  let d = "";
+  for (let i = from; i < to; i++) d += square(i);
+  return d;
+};
+
 /** The table fills up. After its last free square, new processes are left out. */
 export function FullTable({ children }: Caption) {
   return (
@@ -712,25 +776,46 @@ export function FullTable({ children }: Caption) {
         const rows = 1024 / cols;
         const cell = narrow ? 10.9 : 10;
         const at = t % 11;
-        const count = Math.floor(1024 * ease(clamp(at / 7)) ** 1.2);
-        let free = "";
-        let used = "";
-        for (let i = 0; i < 1024; i++) {
-          const square = `M${n((i % cols) * cell + 1.5)} ${n(Math.floor(i / cols) * cell + 1.5)}h${n(cell - 3)}v${n(cell - 3)}h-${n(cell - 3)}z`;
-          if (i < count) used += square;
-          else free += square;
-        }
-        const late = at > 7.2;
+        // Full rows are one piece. The newest squares fade in, so the front is soft.
+        const soft = 24;
+        const filled = (1024 + soft) * ease(clamp(at / 7)) ** 1.2;
+        const count = Math.min(1024, Math.floor(filled));
+        const end = between(at, 0, 0.3) * (1 - between(at, 10.4, 10.9));
+        const square = (i: number) => {
+          const side = n(cell - 3);
+          const x = n((i % cols) * cell + 1.5);
+          const y = n(Math.floor(i / cols) * cell + 1.5);
+          return `M${x} ${y}h${side}v${side}h-${side}z`;
+        };
+        const solid = clamp(Math.floor(filled) - soft, 0, 1024);
+        const lines = Math.floor(solid / cols);
         const wait = between(at, 7.2, 7.8);
         const y = rows * cell + 34;
         return (
           <>
-            <path className="cells" d={free} />
-            <path className="blue fill" d={used} style={{ fillOpacity: 0.55 }} />
+            <path className="cells" d={squares(0, 1024, square)} />
+            <g className="blue" style={{ opacity: n(end) }}>
+              {Array.from({ length: lines }, (_, row) => (
+                <path
+                  key={row}
+                  className="fill"
+                  d={squares(row * cols, (row + 1) * cols, square)}
+                />
+              ))}
+              <path className="fill" d={squares(lines * cols, solid, square)} />
+              {Array.from({ length: count - solid }, (_, k) => (
+                <path
+                  key={k}
+                  className="fill"
+                  d={square(solid + k)}
+                  style={{ fillOpacity: n(clamp((filled - solid - k) / soft)) }}
+                />
+              ))}
+            </g>
             <text className="note" x={0} y={y}>
               {count.toLocaleString("en-GB")} of 1,024
             </text>
-            <g className="red" style={{ opacity: late ? n(wait) : 0 }}>
+            <g className="red" style={{ opacity: n(wait * end) }}>
               <text className="note" x={cols * cell - 20} y={y} textAnchor="end">
                 process 1,025
               </text>

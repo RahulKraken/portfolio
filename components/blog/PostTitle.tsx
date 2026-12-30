@@ -8,7 +8,9 @@ import type { Post } from "@/lib/blog";
 export function PostTitle({ post }: { post: Post }) {
   return (
     <ViewTransition name={`title-${post.slug}`} share="plain-title" default="none">
-      <span className="plain-title">{post.title}</span>
+      <span className="plain-title">
+        {post.title}
+      </span>
     </ViewTransition>
   );
 }

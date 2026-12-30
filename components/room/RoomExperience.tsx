@@ -492,27 +492,26 @@ export default function RoomExperience() {
           </div>
         </div>
       )}
-      {menuOpen && (
-        <nav
-          id="studio-menu"
-          className="studio-menu"
-          aria-label="Studio destinations"
-        >
-          {roomItems.map((item) => (
-            <button key={item.id} onClick={() => select(item.id)}>
-              <Icon id={item.id} />
-              {item.label}
-              <span>↗</span>
-            </button>
-          ))}
-          <a href={`mailto:${site.email}`}>
-            Contact <Arrow />
-          </a>
-          <Link href="/">
-            Home <Arrow />
-          </Link>
-        </nav>
-      )}
+      <nav
+        id="studio-menu"
+        className="studio-menu"
+        aria-label="Studio destinations"
+        hidden={!menuOpen}
+      >
+        {roomItems.map((item) => (
+          <button key={item.id} onClick={() => select(item.id)}>
+            <Icon id={item.id} />
+            {item.label}
+            <span>↗</span>
+          </button>
+        ))}
+        <a href={`mailto:${site.email}`}>
+          Contact <Arrow />
+        </a>
+        <Link href="/">
+          Home <Arrow />
+        </Link>
+      </nav>
       <nav
         className="studio-accessibility"
         aria-label="Accessible studio navigation"

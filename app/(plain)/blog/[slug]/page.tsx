@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ViewTransition } from "react";
 import { Connected } from "@/components/blog/Connected";
 import { Contents } from "@/components/blog/Contents";
+import { Photo } from "@/components/blog/Photo";
 import { PostTitle } from "@/components/blog/PostTitle";
 import { Tags } from "@/components/blog/Tags";
 import { allPosts, formatDate, neighbours } from "@/lib/blog";
@@ -32,7 +32,6 @@ export default async function PostPage({ params }: Props) {
   const { content, headings, picture } = await renderPost(post);
   const { older, newer } = neighbours(post.slug);
   return (
-    <ViewTransition enter="plain-text" default="none">
       <article id="top" className="plain-post">
         <div className="plain-post-top">
           <h1>
@@ -41,8 +40,7 @@ export default async function PostPage({ params }: Props) {
           {post.description && <p className="plain-subtitle">{post.description}</p>}
           <time dateTime={post.date}>{formatDate(post.date)}</time>
           <Tags post={post} />
-          {/* eslint-disable-next-line @next/next/no-img-element -- pictures come from a post's text, with no known size */}
-          {post.image && <img src={post.image} alt={post.imageAlt ?? ""} />}
+          {post.image && <Photo src={post.image} alt={post.imageAlt} />}
           {picture}
         </div>
         {headings.length > 1 && <Contents headings={headings} />}
@@ -66,6 +64,5 @@ export default async function PostPage({ params }: Props) {
           )}
         </Connected>
       </article>
-    </ViewTransition>
   );
 }

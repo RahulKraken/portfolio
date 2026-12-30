@@ -14,7 +14,8 @@ import * as hearingFigures from "@/components/blog/HearingFigures";
 import * as inferenceFigures from "@/components/blog/InferenceFigures";
 import * as kernelFigures from "@/components/blog/KernelFigures";
 import * as musicFigures from "@/components/blog/MusicFigures";
-import { SideNote } from "@/components/blog/SideNote";
+import { Photo } from "@/components/blog/Photo";
+import { FoldedNote, SideNote } from "@/components/blog/SideNote";
 import type { Post } from "./blog";
 import { postLayout, type Heading } from "./post-layout";
 
@@ -50,7 +51,9 @@ export async function renderPost({ body, format, picture, slug }: Post) {
         ...inferenceFigures,
         ...kernelFigures,
         ...musicFigures,
+        img: Photo,
         "side-note": SideNote,
+        "folded-note": FoldedNote,
       },
     }),
     headings,
