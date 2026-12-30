@@ -10,10 +10,12 @@ import { Figure } from "@/components/blog/Figure";
 import * as bikeFigures from "@/components/blog/BikeFigures";
 import * as clusterFigures from "@/components/blog/ClusterFigures";
 import * as ebpfFigures from "@/components/blog/EbpfFigures";
+import * as flinkFigures from "@/components/blog/FlinkFigures";
 import * as hearingFigures from "@/components/blog/HearingFigures";
 import * as inferenceFigures from "@/components/blog/InferenceFigures";
 import * as kernelFigures from "@/components/blog/KernelFigures";
 import * as mapReduceFigures from "@/components/blog/MapReduceFigures";
+import * as modelFigures from "@/components/blog/ModelFigures";
 import * as musicFigures from "@/components/blog/MusicFigures";
 import * as sparkFigures from "@/components/blog/SparkFigures";
 import { Photo } from "@/components/blog/Photo";
@@ -54,10 +56,12 @@ export async function renderPost(post: Post) {
         ...bikeFigures,
         ...clusterFigures,
         ...ebpfFigures,
+        ...flinkFigures,
         ...hearingFigures,
         ...inferenceFigures,
         ...kernelFigures,
         ...mapReduceFigures,
+        ...modelFigures,
         ...musicFigures,
         ...sparkFigures,
         img: opensWith,

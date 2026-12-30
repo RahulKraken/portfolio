@@ -858,6 +858,17 @@ body:has(.plain) {
   stroke-opacity: 0.55;
 }
 
+/* Many points in one path: lines of no length with round ends. */
+.plain-moving .points {
+  fill: none;
+  stroke: #6f6f6f;
+  stroke-linecap: round;
+}
+
+.plain-moving .points.now {
+  stroke: currentColor;
+}
+
 /* A stretch of time. */
 .plain-moving .stretch {
   fill: none;
