@@ -1,0 +1,122 @@
+---
+title: What a model does between two words
+date: 2026-12-30
+order: 10
+tags: software
+description: Inference, from the inside
+picture: Looks
+draft: true
+---
+
+You ask a chatbot something and the answer comes in word by word, as if somebody were typing it.
+
+That's not a trick to make it feel alive. That's really how it's made. The model writes a piece, and only then does it start on the next one. What does it do in between?
+
+Learning is over at that point. Somebody spent months and a lot of electricity on it, and what came out is a file full of numbers. The file never changes again. Everything that happens after that, every time somebody asks something, is called inference. You learn once, and you use it a billion times. So this is the part where the money goes, and the part where you sit and wait.
+
+To see it from close up you want a model that fits on a table. The one behind this post has 5.8 million numbers in it, and it learned on nothing but the source code of Linux, for forty minutes on four processor cores.[^model] It's not smart. But it works exactly the way the big ones do.
+
+## What comes out?
+
+Not a word. That's the first surprise.
+
+Text goes in, cut into pieces, and what comes out is a number for every piece the model knows. This one knows 4,096. Let it read a function that takes a lock, counts something, and then goes on with `mutex_`. It says:
+
+```text
+unlock   79%
+lock      9%
+init      6%
+...and 4,093 more
+```
+
+It has seen that somebody took a lock, and it's fairly sure that they'll give it back. That's all it ever does. It reads everything so far and says how likely each next piece is.
+
+Then something very stupid picks one. That isn't part of the model any more. It's a few lines of code around it. The piece goes to the end of the text, and the model gets the whole thing again.
+
+## Why not always take the best one?
+
+You'd think that's what you want. Here's what happens if you do:
+
+```c
+static int usb_init_rx_tx_tx_tx_tx_tx_tx_tx_tx_tx_tx_tx
+```
+
+It goes on like that forever. The second `tx` had a chance of 7%. By the twelfth it's 40%, because now it has seen eleven of them. The more it says something, the more it believes it.
+
+So you roll dice, with those percentages. And you can bend them before you roll. Make the big ones bigger, and it plays safe. Make them all more alike, and it gets adventurous, until it writes things like `siptreters us.6mt`. That's the knob called temperature. The model is the same and the numbers it gives are the same. Only the dice are different.
+
+<Dice>The same seven pieces after mutex_, bent three ways. The dark line is what the model says. At 0.5 there's hardly a choice left, at 2 three quarters of it go to pieces that aren't even on here.</Dice>
+
+That's why you get a different answer when you ask the same thing twice. Nobody changed their mind.
+
+## Does it read everything again?
+
+For every new piece the model looks back at all the pieces before it, and decides how much each of them matters right now. At `mutex_` it's mostly the last few. But an `unlock` a few lines up counts too, and the `lock` at the start of the function. Most of the rest it hardly looks at.
+
+The picture on top is that, from the real model. Every row is one piece of the text, and the points in it are the pieces before. The bigger the point, the more it counts. The orange row is the piece it's on now.
+
+If you do that from the beginning every time, the first piece is quick, and then it gets slower and slower. For the 100th piece it does the first 99 rows again. For the 700th it does 699.
+
+But look at the picture. Those rows are done. What the second piece looked at doesn't change because there's now a hundredth, because every piece only looks back. So you keep what you worked out for each of them, and only do the last row.
+
+<KeepIt>Milliseconds for one more piece, against how much text there is already. Orange works everything out again, blue keeps it.</KeepIt>
+
+700 pieces took 10.2 seconds without keeping anything and 1.2 seconds with it. It's the same text, down to the last letter. This is called the KV cache, and nothing you use today would be bearable without it.
+
+The price is memory, and it's a lot. In a model with 13 billion numbers, every single piece of text takes 800 kB.[^vllm] Your short question is a few bytes, and what the model keeps about it is as big as a photo. For each piece. For everyone who's talking to it at the moment.
+
+## What is it waiting for?
+
+Now it does only one row. And with a big model that's still slow. Why?
+
+You'd guess that it's all the multiplying. It isn't. To make one piece, every number in the file is needed once. All of them have to come from the memory to the processor. It does one multiplication and one addition with each, which is nothing, and then it waits for the next ones.
+
+You can see that if you take bigger and bigger models, up to 713 million numbers.
+
+<Carry>Pieces per second against the size of the file, both on scales that double. The dashed line is 50 GB a second divided by the size.</Carry>
+
+The two small ones still fit, more or less, into the fast memory inside the processor. The bigger ones all end up on one line. The speed is how many gigabytes a second the memory can deliver, divided by the size of the model. This machine does about 50. So a file of 2.9 GB gives 17.6 pieces a second, and no cleverness inside the processor changes that.
+
+It's the same on the big machines. An H100, a graphics card that's made for this, gets 3,350 GB a second out of its memory.[^h100] A model with 8 billion numbers in two bytes each is 16 GB. That's 209 pieces a second for one person, and that's the ceiling before you've written a line of code.
+
+And the part of the card that calculates is mostly standing around.
+
+## So how do you make it faster?
+
+Everything people do about it is a way to get around that one line.
+
+**Make the file smaller.** If each number takes 4 bits and not 32, there's an eighth as much to carry. You'd think that this breaks it. For our small one, here's how wrong it is on code it has never seen:
+
+<Bits>How wrong the model is, with fewer and fewer bits for each number. 32 numbers share one scale. Lower is better.</Bits>
+
+Down to 4 bits you hardly notice. At 2 it falls apart. The numbers don't have to be right, there only have to be a lot of them that are roughly right.[^bits]
+
+**Carry it once for many people.** If the numbers are already on the way through, you can use them for everybody who's waiting. One piece for one person took 13.5 milliseconds here. One piece each for 64 people took 59.
+
+<Together>Milliseconds until everybody has their next piece. The dashed line is how long it would take one after the other.</Together>
+
+That's what all the servers do, and it's why a chatbot can be cheap. They don't wait until a group is complete. After every single piece somebody who's finished gets off, and somebody new gets on.
+
+It's also why reading is so much faster than writing. Your question is all there from the start, so all of it goes through together. Here that's 30,000 pieces a second for reading and 600 for writing. When you paste in a long document and it answers after a moment, that's not because it only skimmed it.
+
+**Guess.** This is the prettiest one. Carrying the numbers once for seven pieces isn't much more work than once for one. If only you knew the next seven. You don't, but you can guess them, with something small and dumb. Then the big one reads your guess, all of it at once, and tells you how far you were right.
+
+You keep the part that was right, and the first wrong piece you get corrected for free. If the guess was rubbish you've lost almost nothing.
+
+The dumbest thing that works is to look back for the last two pieces somewhere earlier in the text, and guess that it goes on like it did there. For code that's surprisingly good.
+
+<Guess>The first 100 pieces of one text. One arc is one time through the whole model. On top it makes one piece at a time, below it checks a guess.</Guess>
+
+Over eight texts it went through the model 857 times and not 2,392, and it took less than half the time. And nobody can tell, because every piece that came out is one that the big model would have written anyway.[^guess]
+
+## Where does it hurt?
+
+In the end it's always the same three things that pull at each other. If you put more people together, it gets cheaper, and everyone waits a bit longer. If you allow longer texts, each of them needs more memory, and fewer people fit. If you make the file smaller, it's faster for everybody, and somewhere, on some question, it's a bit more stupid, and you'll never find out which one it was.
+
+And no matter what you do, it's one piece after the other. Every piece needs the one before it. A model that thinks for a long time before it answers isn't thinking harder in there. It's writing more, and you're waiting for it to go through the file a few thousand times.
+
+[^model]: Six layers, trained and run with PyTorch on a cloud machine with 4 cores. A piece is called a token. Often that's a short word, or part of a long one. The bigger models in the picture about speed have random numbers in them, because for the time it doesn't matter what the numbers are.
+[^vllm]: Kwon and others, [Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/abs/2309.06180), 2023. That's for OPT-13B, up to 1.6 GB for one long text. They also found that servers at that time wasted 60 to 80% of this memory on gaps. K and V are the two things you keep for every piece.
+[^h100]: [NVIDIA's numbers](https://www.nvidia.com/en-us/data-center/h100/) for the H100 SXM. In real life you get a bit less.
+[^bits]: The number is the usual loss, 2.025 with all 32 bits and 2.039 with 4. Don't read it as a rule for every model. Big ones have a few numbers that matter much more than the others, and people take special care of those.
+[^guess]: That's when you always take the most likely piece. If you roll dice it works too, with a bit more care, and the odds stay exactly the same. Leviathan and others, [Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192), 2022. They use a small model for the guess and get two to three times the speed.

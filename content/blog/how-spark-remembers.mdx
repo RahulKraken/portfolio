@@ -1,0 +1,158 @@
+---
+title: How Spark remembers without writing anything down
+date: 2026-12-30
+order: 8
+tags: software
+description: What happens when the data only lives in memory
+picture: Recipe
+draft: true
+---
+
+Say you have more text than fits on one computer, and you have a question about it. Then you look at the answer and you have another question. And another one.
+
+That's how people really work with data, and it's what the first big systems were worst at. They read everything from disk, answered, and forgot. Ask again and they read everything from disk again. They had a good reason. Machines die all the time when you have many of them, and what's on a disk, in three copies, survives that. What's in memory is gone.
+
+So you can have it safe, or you can have it fast. Spark is what you get when somebody doesn't accept that. It keeps the data in memory, on many machines, with no copy anywhere, and when a machine dies in the middle, you still get the right answer.
+
+How?
+
+## What does the disk cost?
+
+Take the source code of Linux. It's big, it's text, and everybody can get it. 1.4 GB, cut into 64 pieces, and four small workers with one core each.[^setup]
+
+How many lines have a `TODO` in them? 14.2 seconds. How many a `FIXME`? 13.3 seconds. `XXX`? 10.7. `HACK`? 12.1. All four questions look at the same few lines, and every time it reads the whole thing from the beginning to find them.
+
+Now one extra word in the program:
+
+```python
+lines = sc.textFile("linux/")
+todo = lines.filter(lambda l: "TODO" in l or "FIXME" in l
+                              or "XXX" in l or "HACK" in l)
+todo.cache()
+```
+
+The first question still takes 14.6 seconds, because somebody has to read the text once. The next ones take about 1.2. What stays in memory is only what was left after the filter, and that's 600 kB.
+
+<AskAgain>Seconds for each question, one after the other. The first one has to read the text either way.</AskAgain>
+
+That's the fast part, and it isn't clever. Anybody can keep things in memory. The question is what you do when the memory is gone.
+
+## What does it keep instead?
+
+There's something odd about that program. If you time the second line, the one with the filter, it takes 0.0007 seconds. For 1.4 GB.
+
+Of course it hasn't filtered anything. It wrote down that you want it to. `lines` isn't the text, and `todo` isn't the lines with a todo. They're descriptions: take this file, then keep only the lines where this function says yes. Spark calls such a thing an RDD, and nothing runs until you ask for something that needs an answer, like a count.
+
+You can ask it to show you what it has written down:
+
+```text
+(16) reduceByKey, round 1
+ |   links, kept in memory
+ +-(64) groupByKey
+    |   edges, from every piece of text
+    |   linux/, 64 pieces
+```
+
+Read it from the bottom. That's the recipe for the thing on top, all the way back to a file on a disk.
+
+And that's the trick. If you have the recipe, you don't need a copy of the result. Lose the result, and you make it again. The recipe is a few hundred bytes, however many terabytes it describes.
+
+It only works because you gave something up. You can't change an RDD. You can't reach in and set the 500th element to something else. You can only say: do this same thing to everything, and give me a new one. If you could change single elements, Spark would have to write down every single change, and that log would be as big as the data. "Do this to everything" is one line.
+
+## Who needs whom?
+
+If one piece is lost, how much do you have to make again? That depends on the step.
+
+With a filter, piece 12 of the result comes from piece 12 of the text, and from nothing else. Lose it, and you read one piece of text. It also means that nobody waits. One worker can take a piece, filter it, change it and filter it again in one go, without talking to anyone. The paper calls this a narrow dependency.
+
+If you want everything about one word in one place, it's different. That word can be anywhere, so every piece of the result needs something from every piece before it. That's a wide one. All workers have to be finished, and everything has to move.
+
+<NarrowWide>One lost piece, and what it takes to make it again. After a filter that's one piece of the step before. After bringing the same words together it's all of them.</NarrowWide>
+
+So Spark looks at the whole recipe before it starts, and cuts it at the wide steps. What's between two cuts is called a stage. Inside a stage everything runs in one go, and between the stages things get sent around. That's also the reason for being lazy. If it did every line right away, it would never see what could go together.
+
+And at the cuts it cheats a little. What gets sent around is written to the local disk of whoever made it. So "nothing is written down" isn't completely true. But it's one local copy, written once, not three copies over the network after every step.
+
+## What if a machine dies?
+
+Let's give it something that really needs many rounds. Every file in Linux includes other files. Which one does the whole thing lean on the most?
+
+Counting how often a file is included isn't enough, because it matters who includes it. If a header is only used by one other header, but that one is used by everybody, it's important too. That's the same question as which web page is important, and it has the same answer: give every file a score of one, let it share its score among the files it includes, and do that again and again until it settles.[^rank]
+
+There are 54,332 files with 396,773 includes. Who includes whom is built once from the text, which takes about 22 seconds, and stays in memory. Then every round takes about one and a half.
+
+Just before round 5, one of the four workers gets killed.
+
+<Killed>One stroke is one piece of work. Orange is work that had been done before and was lost. A new worker takes the place of the dead one, and for a moment the others wait for it.</Killed>
+
+Round 5 takes 9.3 seconds. Round 6 takes 1.5 again.
+
+Look at what's in those 9.3 seconds. A quarter of everything was gone: its part of the links, its part of the scores, and what it had written on its disk. So Spark walked the recipe backwards until it found something that was still there. It read 15 of the 64 pieces of text again. Then it redid 4 of the 16 parts of round one, 4 of round two, 5 of round three, 4 of round four, and then it was back where it had been. The other three quarters were never touched. That's the picture on top: every column is made from the one before it, and orange is what had to be made again.
+
+Nobody had made a backup. Nobody knew that anything special had happened, except for one round that took longer.
+
+And the answer is `linux/types.h`, by a mile. It has 1,290 points, and the next one has 597. If you compare it with a run where nobody died, the scores are the same to the fifteenth digit. After that they aren't, because the numbers were added up in another order, and computers round a little on the way.
+
+In the paper they did the same thing on a real cluster. A round took 58 seconds, 80 when they killed one, and then 58 again.[^paper]
+
+## What if it doesn't fit?
+
+Then you have less in memory, and that's all. Spark throws a piece out when it needs the room, and when somebody asks for that piece, it makes it again. It's the same thing that happens when a machine dies. Losing a piece because of an accident and losing it on purpose is the same to the recipe.
+
+So it doesn't fall over. It gets slower, bit by bit. In the paper a round took 11.5 seconds with everything in memory and 68.8 with nothing in memory, and in between it was in between.
+
+## What if the recipe gets too long?
+
+Every round makes the recipe longer. After 8 rounds that's nothing. A chain of 100 steps still works. With 300 you get this:
+
+```text
+java.lang.StackOverflowError
+```
+
+It never even got to the data. It choked on the description. Spark walks through the recipe by calling itself for every step, and 300 steps on top of each other were too many.
+
+And even if it could read it, you wouldn't want it to. If something dies in round 1,000, you don't want to start from round one.
+
+So for long recipes you do write something down. Every now and then you save the result properly, to a disk with copies, and tell Spark to forget how it got there. That's a checkpoint. It's what the old systems did after every step, only now you decide when it's worth it. If doing it again costs less than saving it, don't save it.
+
+## Why does it ask you not to write functions?
+
+If you look at Spark programs today, you'll hardly see any `lambda`. You'll see this:
+
+```python
+text.where(length("value") > 100)
+    .where(lower("value").contains("todo"))
+```
+
+It counts the lines that are longer than 100 characters and have a todo in them. There are 51. With Python functions this takes 10.7 seconds, and like this it takes 5. The same answer, on the same machines.
+
+A function is a closed box. Spark can call it, and that's all it can do. It has to take every line out of its own memory, turn it into something Python understands, send it to a Python process, and take the answer back. If you write what you want as an expression, it can read it. So it can move the cheap check to the front, and skip things that nobody needs.
+
+And then it shows off. It writes a program for you. You can print it with `explain("codegen")`. This is the part that matters, shortened a bit:
+
+```java
+while (input.hasNext()) {
+  row = input.next();
+  if (row.numChars() <= 100) continue;
+  if (!contains(lower(row), "todo")) continue;
+  numOutputRows.add(1);
+  append(row);
+}
+```
+
+You wrote two conditions, and it wrote a loop. No calls from one step to the next, just the loop you'd write yourself if you had the time. Then Java compiles it and it runs on every machine.[^codegen]
+
+It's the same idea as before, really. The less you tell it about how, and the more about what, the more it can do with it.
+
+## Where does it hurt?
+
+Mostly at the wide steps. Everything has to be sent to somewhere else, and one key that everybody has goes to one worker, who is then busy for a long time. If a Spark job is slow, look there first.
+
+Then there's the memory itself. It isn't free, and you have to know what you'll need again. If you cache everything, it throws out what you need to make room for what you don't.
+
+And it's still a machine for piles. It takes a pile of data, does something to all of it, and gives you a new pile. If the data never stops coming, you can cut it into very small piles and run very often. But a thing that has a beginning and an end is a strange way to look at something that has neither. That needs a different kind of machine.
+
+[^setup]: Spark 4.3 on one cloud machine with 4 cores, one master and four workers. 72,892 files, only the ones that are text somebody wrote. Everything here fits into the memory of one laptop, and one program without Spark would be faster. It's here to see how the thing behaves, not how fast it is.
+[^rank]: That's PageRank, the way the Spark paper does it too: 0.15 plus 0.85 of what the others give you. A header that exists for every processor type, like `asm/types.h`, counts as one here.
+[^paper]: Zaharia and others, [Resilient Distributed Datasets](https://www.usenix.org/system/files/conference/nsdi12/nsdi12-final138.pdf), 2012. All the numbers from the paper in this post are from there.
+[^codegen]: The real one is 69 lines, with more checks for empty values and longer names.

@@ -1,0 +1,132 @@
+---
+title: How to count something that never ends
+date: 2026-12-30
+order: 9
+tags: software
+description: Flink, from the inside
+picture: Late
+draft: true
+---
+
+How many people opened your app in the last ten seconds?
+
+It sounds like the easiest question there is. Every time somebody opens it, a message comes in. You add one. After ten seconds you say the number and start again from zero.
+
+Here's a stream to try it on. Two thousand events a second, for a minute, from four places at once. It's made up, so we know the right answer: there are exactly 20,000 in every ten seconds. Most of them take a moment to arrive, about 0.15 seconds. One in fifty gets held up somewhere, for up to 15 seconds, like a phone in a lift.[^setup]
+
+Count what arrives in each ten seconds, and you get 19,314. Then 19,989, then 20,045, then 20,009.
+
+Not one of them is right. And that was a good day, where nothing broke.
+
+## What time is it?
+
+The trouble is that there are two clocks. One is when the thing happened, and the other is when you heard about it. The lift is between the two.
+
+If you count by when you heard, the number depends on the network. Somebody who opened the app at 9 seconds and came out of the lift at 14 is counted in the wrong ten seconds. Run the same events again tomorrow, on a slower line, and you get other numbers. If your own program is down for five minutes, then everything from those five minutes seems to happen at once when it's back.
+
+So you count by when it happened. Every event carries its own time, and you put it in the pile it belongs to, whenever it shows up. Google wrote a paper about this way of looking at it in 2015, and in Flink it's called event time.[^dataflow]
+
+In the picture on top, every point is an event, and the arcs are the ones that were held up. An arc starts when it happened and ends when it arrived. The orange ones end up in another ten seconds than the one they belong to.
+
+And now there's a new problem, and it's a much better one. The ten seconds are over. Are you done?
+
+## When do you know that it's over?
+
+You never do. That's the honest answer. Somebody could still be in the lift.
+
+If the data were a file, you'd read to the end. A stream has no end. At some point you have to say a number, and whatever you've got by then is what you say.
+
+So Flink makes a guess, and it writes the guess into the stream. Between the events it puts a mark that says: I don't think anything older than this is still coming. It's called a watermark. It has a time on it, and it flows along with the events. When a mark with 20 seconds on it comes by, whoever counts the ten seconds before that closes the pile and says the number.
+
+And how does it guess? The usual way is almost silly. It takes the newest event it has seen, and goes back a bit from there. How much is up to you.
+
+```java
+WatermarkStrategy
+    .<Event>forBoundedOutOfOrderness(Duration.ofSeconds(5))
+    .withTimestampAssigner((event, t) -> event.happenedAt);
+```
+
+That 5 is the whole decision. Wait longer, and you catch more of them. But the answer comes later, every single time, also for the 49 out of 50 that were never late.
+
+<HowLong>Out of 100,000 events, how many came too late to be counted. Waiting is the price for each of the four points: the answer comes that much later.</HowLong>
+
+If you don't wait at all, you have the answer after 0.2 seconds and lose 1,867 of 100,000. If you wait one second, you lose 1,184. With 15 seconds you lose nothing. That one is cheating, because this stream was made so that nothing is later than 15 seconds. In real life nobody gives you that number.
+
+There's no setting that is right. A graph on a wall can be a bit wrong, if it's quick. A bill can't be wrong, and it can wait until tomorrow. You can also do both: say a number early, and say it again when somebody comes out of the lift. Then everyone who listens to you has to be ready to hear a correction.
+
+## What does it have to remember?
+
+Think about what's in memory while this runs. For each pile that's still open, one number. Not the events. An event comes in, a number goes up by one, and the event is gone.
+
+That's what Flink is, really. The program stands still and the data runs through it. In Spark or MapReduce it's the other way round: the data lies there, and work comes to it, does something, and leaves. Here the counter is a thing that lives on one machine, for weeks, with its number in its hand.
+
+The numbers are split up by key. If you count per country, all events from one country go to the same counter, and it keeps the number right there, next to itself. It never has to ask a database. That's why it's fast. And it's why the next question is an ugly one.
+
+That machine dies. The number was in its memory. The events that made the number are long gone.
+
+## How do you save something that never stands still?
+
+You could stop everything. Hold the stream, let all of them write down their numbers, go on. It works. It also means that everything stands still every few seconds, and the more machines you have, the longer it takes.
+
+Or everybody writes down their number whenever they like. Then it doesn't fit together. One counter has saved itself before event 5,000 and another one after it. If you start again from there, some events were counted twice and some never.
+
+What you'd need is everybody's number at the same moment. But they're on different machines, and there is no same moment. There's no clock they all share.
+
+Chandy and Lamport had this problem in 1985. Lamport says that Chandy gave it to him over dinner, that they'd both had too much wine to think about it, and that he found the answer in the shower the next morning.[^lamport] You don't need the same moment. You need the same place in the stream.
+
+So Flink puts another mark into it. Every few seconds, each source drops a barrier in between two events, and writes down where it was. The barrier doesn't overtake anything, and nothing overtakes it. When it gets to a counter, everything before it has been counted, and nothing after it has. That's the moment to write down the number. For this counter.
+
+If a counter listens to two streams, the barriers won't come at the same time. So when the first one is there, it stops listening to that side, and waits for the other.
+
+<Barriers>Two streams into one counter. Orange is the barrier. The side where it comes first has to wait. When both are there, the number is saved and the barrier goes on.</Barriers>
+
+When a barrier has come out at the far end of everything, you have one saved number from every counter, and one place from every source. They were written at different times on different machines, and they fit together as if somebody had stopped the world. Nobody stopped.[^barriers]
+
+In our example that takes 8 to 40 milliseconds, every five seconds.
+
+## So what happens when one dies?
+
+Same stream, ten times as much of it: 20,000 events a second, 1,200,000 in all. After 34 seconds one of the machines gets killed.
+
+Now everybody goes back. Not only the dead one. All the counters take the number from the last checkpoint, which was at 29.8 seconds, and the sources go back to the place they wrote down with it. Then they send everything from there again.
+
+<GoesBack>Where the stream has been read to, against the time on the wall. It's killed, goes back to the last saved place, and catches up.</GoesBack>
+
+About 85,000 events went through a second time. For three seconds nothing came out at all. One answer was two seconds late. Then it had caught up, and that part took a third of a second, because it can count a lot faster than people open apps.
+
+And all six numbers were 200,000. Exactly.
+
+The first time you see that, it feels like it must have remembered something. It didn't. It forgot the last four seconds completely, everywhere, at the same time, and lived through them again. The events were seen twice, but the number never knew.
+
+It only works if you can go back. Somebody has to have kept the stream for you. That's why there's nearly always a Kafka in front of a Flink. It's a log that you can read again from any place.
+
+## Is it really exactly once?
+
+This is called exactly-once, and it's the part people get wrong.
+
+What's exactly once is the number inside. Whatever has already left the building is a different story. Kill it at a worse moment, after 47 seconds, just after it has said some answers and before the next checkpoint. It goes back to before it said them. So it says them again. The answer for the third ten seconds came out at 45.2 seconds, and once more at 49.7, with the same numbers.
+
+If it's writing to a table, and the second time it writes the same number to the same row, nobody will notice. If it's sending an email, somebody gets two.
+
+There are two ways out. Either saying it twice doesn't hurt. Or you don't really say it until the checkpoint is through: you write it, but hold it back, and when everything is saved, you let it all go at once. Then nobody hears it twice, but everybody hears it later, by up to one checkpoint. You pay with time again.[^twophase]
+
+## Where does it hurt?
+
+The mean ones are the ones where nothing breaks.
+
+Say one of the four sources goes quiet. It's still there, it's just that nobody in that place opens the app. No events, so no marks. And the counters go by the oldest mark of the four, because they can't know what that one is holding back.
+
+So time stops. In our stream one source went quiet after 25 seconds, and the last answer that came out was the one for the ten seconds before 20. The other three went on sending 1,500 events a second and all of it went into piles that nobody closed. No error, nothing red. You can tell Flink to stop waiting for somebody who hasn't said anything for a while. But then you've decided that quiet means nothing happened, and sometimes quiet means that the line is cut.
+
+Then there's the size. If you remember one number for each open pile, that's nothing. If you remember something about every person who ever came by, it grows for as long as the program runs, and this one never ends. King, who make Candy Crush, wrote that theirs was between 100 and 500 GB.[^king] So you have to say when something may be forgotten. In a program that ends, you never had to think about that.
+
+And if the counters can't keep up, the queue in front of them fills, and then the one before that, all the way back to the source. The barriers stand in the same queue. So the checkpoints get slow just when you're most likely to need one.
+
+It's a strange kind of program to write. You never get to look at the whole thing, there's always more coming, and you have to give answers before you know. But most things you'd want to count are like that. The file with an end was the special case.
+
+[^setup]: Flink 2.4 on one machine with 4 cores. The events are the same in every run, so what's different comes from the way of counting. The very last window is left out, because it closes when the stream ends.
+[^dataflow]: Akidau and others, [The Dataflow Model](https://research.google/pubs/the-dataflow-model-a-practical-approach-to-balancing-correctness-latency-and-cost-in-massive-scale-unbounded-out-of-order-data-processing/), 2015. They say that a watermark is mostly a guess: sometimes it's too fast and things come after it, sometimes it's too slow and one late event holds up everything.
+[^lamport]: He tells it [on the page of the paper](https://www.microsoft.com/en-us/research/publication/distributed-snapshots-determining-global-states-distributed-system/), Distributed Snapshots.
+[^barriers]: Carbone and others, [Lightweight Asynchronous Snapshots for Distributed Dataflows](https://arxiv.org/abs/1506.08603), 2015. In Chandy and Lamport's version you also have to save what's on its way between the machines. Here there's nothing to save, because the counter waits until everything before the barrier has arrived.
+[^twophase]: Most places you'd write to need to help with this, by letting you write something and make it visible later. A Kafka or a database with transactions can do that, an email can't.
+[^king]: In 2017, in [State Management in Apache Flink](https://www.vldb.org/pvldb/vol10/p1718-carbone.pdf). Saving it didn't stop the counting. Lining up the barriers took 1.3 seconds on average.

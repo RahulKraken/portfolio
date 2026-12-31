@@ -9,7 +9,7 @@ export const site = {
   instagram: "https://www.instagram.com/rahulkraken/",
   url: "https://rahulkraken.com",
   description:
-    "Step inside Rahul Kumar’s studio. Engineering, personal projects, motorcycles, guitar, and a good cup of coffee.",
+    "I’m a founding engineer building security for AI agents, from kernel-level sensors to ML models.",
 } as const;
 
 /** Always-visible studio links. Order is the reading order in the corner. */

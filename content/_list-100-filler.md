@@ -1,0 +1,2 @@
+- [x] Filler item that is done, with a picture as proof ![A filler picture](/blog/filler.svg)
+- [x] Filler item that is done, with a [link as proof](/blog)

@@ -861,6 +861,22 @@
   border: 1px solid #d8dbd1;
   border-radius: 10px;
   box-shadow: 0 15px 50px #29302713;
+  transform-origin: 100% 100%;
+  transition:
+    opacity var(--light),
+    transform var(--light),
+    display var(--light-time) allow-discrete;
+}
+.studio-menu[hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateY(6px) scale(0.985);
+}
+@starting-style {
+  .studio-menu:not([hidden]) {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
 }
 .studio-menu button,
 .studio-menu a {

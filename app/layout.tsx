@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Bodoni_Moda, Geist, Geist_Mono } from "next/font/google";
 import { LegacyChrome } from "@/components/LegacyChrome";
+import { PageMotion } from "@/components/plain/PageMotion";
+import { motionStyles } from "@/lib/motion";
 import { site } from "@/lib/site";
 import "./globals.css";
 import "./home.css";
@@ -79,12 +81,16 @@ export default function RootLayout({
       lang="en"
       className={`${sans.variable} ${mono.variable} ${display.variable} ${serif.variable}`}
     >
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: motionStyles() }} />
+      </head>
       <body>
         <a className="skip" href="#content">
           Skip to content
         </a>
         <div id="content">{children}</div>
         <LegacyChrome />
+        <PageMotion />
       </body>
     </html>
   );

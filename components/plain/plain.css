@@ -1,0 +1,1629 @@
+/* The plain pages: white, near-black text, ordinary blue links. On the blog the page itself is only
+   ink and grey, links included, and colour is kept for the pictures and the code. Everything is
+   scoped to .plain, so the room and /ride keep their own styles.
+
+   Type: Newsreader for everything. It is cut for each size, so small words get sturdier letters and
+   titles finer ones. Reading text is 19px on 29px lines, in a column of about 70 characters. */
+
+html:has(.plain),
+body:has(.plain) {
+  background: #fff;
+}
+
+.plain {
+  --plain-ink: #202020;
+  --plain-soft: #6a6a6a;
+  --plain-link: #0b57c4;
+  --plain-rule: #e6e6e6;
+  --plain-block: #f5f5f4;
+  --plain-orange: #d9620b;
+  --plain-blue: #1777ba;
+  --plain-red: #d43722;
+  --plain-serif: var(--font-plain-serif), Georgia, serif;
+  --plain-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --plain-move: var(--light);
+  width: min(860px, 100% - 40px);
+  margin-inline: auto;
+  padding-bottom: 96px;
+  color: var(--plain-ink);
+  color-scheme: light;
+  font: 17px/1.5 var(--plain-serif);
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+.plain a {
+  color: var(--plain-link);
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 0.18em;
+  transition:
+    color var(--plain-move),
+    opacity var(--plain-move),
+    text-decoration-color var(--plain-move);
+}
+
+.plain a:hover {
+  text-decoration-color: currentColor;
+}
+
+.plain :is(a, button):active {
+  opacity: 0.55;
+}
+
+.plain :focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--plain-link);
+  outline-offset: 3px;
+}
+
+.plain h1 {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.006em;
+}
+
+.plain header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 28px;
+  margin-bottom: 48px;
+  padding-top: 28px;
+}
+
+.plain a.plain-name {
+  padding-block: 6px;
+  color: inherit;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.003em;
+}
+
+.plain nav {
+  display: flex;
+  gap: 22px;
+}
+
+.plain nav a {
+  padding-block: 10px;
+  color: inherit;
+  font-size: 19px;
+}
+
+.plain header nav a[aria-current] {
+  color: var(--plain-soft);
+}
+
+/* Front page */
+.plain-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 44px 24px;
+  align-items: center;
+}
+
+.plain-bio p,
+.plain-lead,
+.plain-list {
+  font: 19px/1.53 var(--plain-serif);
+  text-wrap: pretty;
+}
+
+.plain-bio p + p {
+  margin-top: 18px;
+}
+
+.plain-bio .plain-links {
+  margin-top: 24px;
+  color: var(--plain-soft);
+  font-size: 18px;
+}
+
+.plain-links a {
+  display: inline-block;
+  padding-block: 6px;
+}
+
+.plain-portrait {
+  position: relative;
+  aspect-ratio: 960 / 1012;
+  touch-action: pan-y;
+}
+
+.plain-portrait > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The clips' white is a hair darker than the page's. */
+.plain-portrait > :is(img, video) {
+  filter: brightness(1.02);
+}
+
+.plain-portrait > :is(video, canvas) {
+  opacity: 0;
+}
+
+.plain-portrait[data-showing="clip"] > video,
+.plain-portrait[data-showing="ink"] > canvas {
+  opacity: 1;
+}
+
+.plain-portrait[data-showing="ink"] > img {
+  opacity: 0;
+}
+
+/* The newest posts on the front page, each with a piece of its picture */
+.plain-cards {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 32px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-cards a,
+.plain-cards a:hover {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* A post's opening picture, small. The same shape as the big one, so it only has to grow. */
+.plain-cover {
+  --big: 0;
+  aspect-ratio: 760 / 300;
+}
+
+.plain-cover :is(.plain-stage, .plain-frame, .plain-moving, svg, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Too small to read there. On the way to the big picture the words come in as it grows. */
+:is(.plain-cover, .plain-stage[data-on-the-way]) :is(text, .letter) {
+  opacity: var(--big);
+}
+
+/* A page with many fine lines is drawn with rougher edges than one with few. On a sheet of its own
+   each picture gets the smooth ones, and looks the same standing still as it does on the way. */
+.plain-stage {
+  will-change: transform;
+}
+
+/* Between two pages a picture has a size of its own, and leaves the page around it alone. */
+.plain-stage[data-on-the-way] {
+  position: relative;
+  overflow: clip;
+}
+
+.plain-stage[data-on-the-way] :is(.plain-frame, .plain-frame > *) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  margin: 0;
+  transition: none;
+}
+
+.plain-stage[data-on-the-way] svg {
+  width: 100%;
+  height: 100%;
+}
+
+.plain-cover img {
+  object-fit: cover;
+  transition: opacity var(--middle);
+}
+
+.plain-cover img[data-waiting] {
+  opacity: 0;
+}
+
+/* The small photo is cut to the shape of the drawings. On the way the rest of it comes into view. */
+.plain-stage[data-on-the-way] img {
+  object-fit: cover;
+}
+
+.plain-cards .plain-title {
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 0.18em;
+  transition: text-decoration-color var(--plain-move);
+}
+
+.plain-cards a:hover .plain-title {
+  text-decoration-color: #9a9a9a;
+}
+
+.plain-cards h2 {
+  margin-top: 14px;
+  font: 500 19px/1.35 var(--plain-serif);
+  text-wrap: balance;
+}
+
+.plain-cards time {
+  display: block;
+  margin-top: 4px;
+  color: var(--plain-soft);
+  font-size: 16px;
+}
+
+.plain-lead {
+  max-width: 34em;
+  margin-top: 16px;
+}
+
+.plain-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-list li {
+  padding-block: 3px;
+}
+
+/* Blog index: one narrow column in the middle */
+.plain-blog {
+  max-width: 660px;
+  margin-inline: auto;
+}
+
+.plain-filter {
+  margin-top: 4px;
+  color: var(--plain-soft);
+  font-size: 17px;
+}
+
+.plain-filter a {
+  margin-left: 14px;
+}
+
+.plain :is(.plain-filter, .plain-tags, .plain-posts) a {
+  color: inherit;
+}
+
+.plain-posts {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-posts li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 190px;
+  gap: 0 26px;
+  align-items: center;
+  padding-block: 21px;
+}
+
+.plain-posts li > a,
+.plain-posts li > a:hover {
+  color: inherit;
+}
+
+.plain-posts li + li {
+  border-top: 1px solid #efefef;
+}
+
+.plain :is(.plain-posts, .plain-post-top) time,
+.plain-tags {
+  color: var(--plain-soft);
+  font-size: 16.5px;
+}
+
+.plain time,
+.plain-count,
+.plain-checklist,
+.plain-post table {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.plain-posts h2 {
+  font: 400 19px/1.35 var(--plain-serif);
+  text-wrap: balance;
+}
+
+.plain-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin-top: 3px;
+}
+
+.plain-post-top .plain-tags {
+  justify-content: center;
+  margin-top: 0;
+}
+
+/* List 100 */
+.plain-count {
+  margin-top: 4px;
+  color: var(--plain-soft);
+}
+
+.plain-checklist {
+  max-width: 660px;
+  margin: 26px 0 0;
+  padding: 0;
+  counter-reset: item;
+  list-style: none;
+}
+
+.plain-checklist li {
+  display: grid;
+  grid-template-columns: 2ch 20px minmax(0, 1fr) auto;
+  gap: 0 18px;
+  align-items: center;
+  min-height: 56px;
+  padding-block: 12px;
+  counter-increment: item;
+}
+
+.plain-checklist li + li {
+  border-top: 1px solid var(--plain-rule);
+}
+
+.plain-checklist li::before {
+  content: counter(item);
+  color: var(--plain-soft);
+  font-size: 17px;
+  text-align: right;
+}
+
+.plain-checklist svg {
+  display: block;
+  fill: none;
+  stroke: #b5b5b5;
+  stroke-width: 1.4;
+}
+
+.plain-checklist path {
+  stroke: var(--plain-link);
+  stroke-width: 2.2;
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plain-checklist span {
+  font: 19px/1.4 var(--plain-serif);
+}
+
+.plain-checklist span a {
+  display: block;
+  width: fit-content;
+  font-size: 16.5px;
+}
+
+.plain-proof {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  transition: opacity var(--plain-move);
+}
+
+.plain-proof-big {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-out;
+}
+
+.plain-proof-big[open] {
+  display: grid;
+  place-items: center;
+}
+
+.plain-proof-big::backdrop {
+  background: #fff;
+  opacity: var(--open, 0);
+}
+
+.plain-proof-big img {
+  max-width: min(1100px, 100vw - 40px);
+  max-height: calc(100dvh - 40px);
+}
+
+.plain-proof img {
+  display: block;
+  width: 108px;
+  height: 72px;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
+/* A post: contents at the left, one column of text, side notes at the right. */
+.plain-post a {
+  color: inherit;
+}
+
+.plain .plain-post-body :is(p, li, figcaption, aside) a {
+  color: #5c5c5c;
+  text-decoration-color: #c9c9c9;
+}
+
+.plain .plain-post-body :is(p, li, figcaption, aside) a:hover {
+  text-decoration-color: currentColor;
+}
+
+.plain-post {
+  --text: 640px;
+  counter-reset: figure;
+  font: 19px/1.53 var(--plain-serif);
+}
+
+.plain-post-top,
+.plain-post-body,
+.plain-contents {
+  max-width: var(--text);
+  margin-inline: auto;
+}
+
+.plain-post-top {
+  max-width: 760px;
+  margin-bottom: 48px;
+  text-align: center;
+}
+
+.plain-post-top h1 {
+  margin-bottom: 14px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.008em;
+  text-wrap: balance;
+}
+
+.plain-post-top .plain-subtitle {
+  margin: -4px 0 12px;
+  font: italic 20px/1.4 var(--plain-serif);
+  text-wrap: balance;
+}
+
+.plain-post-top .plain-stage {
+  margin-top: 44px;
+}
+
+.plain-frame > * {
+  display: block;
+  position: relative;
+  margin: 0 auto;
+  line-height: 0;
+}
+
+.plain-post-body > * {
+  margin-block: 0;
+}
+
+.plain-post-body > * + * {
+  margin-top: 21px;
+}
+
+.plain-post-body :is(p, li, figcaption),
+.plain-note {
+  text-wrap: pretty;
+  hanging-punctuation: first last;
+}
+
+.plain-post-body :is(h2, h3) {
+  font-weight: 600;
+  line-height: 1.25;
+  scroll-margin-top: 32px;
+  text-wrap: balance;
+}
+
+.plain-post-body h2 {
+  font-size: 26px;
+  letter-spacing: -0.005em;
+}
+
+.plain-post-body h3 {
+  font-size: 21px;
+}
+
+.plain-post-body > h2 {
+  margin-top: 52px;
+}
+
+.plain-post-body > h3 {
+  margin-top: 36px;
+}
+
+.plain-post-body > h2 + * {
+  margin-top: 14px;
+}
+
+.plain-post-body > h3 + * {
+  margin-top: 10px;
+}
+
+.plain-post-body > :is(ul, ol) {
+  padding-left: 1.3em;
+}
+
+.plain-post-body li::marker {
+  color: var(--plain-soft);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.plain-post-body li + li {
+  margin-top: 7px;
+}
+
+.plain-post-body blockquote {
+  margin-inline: 0;
+  padding-left: 20px;
+  border-left: 2px solid #ccc;
+  font-style: italic;
+}
+
+.plain-post :is(img, svg) {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.plain-post figure > img {
+  background: var(--plain-block);
+  transition: opacity var(--heavy);
+}
+
+.plain-post figure > img[data-waiting] {
+  opacity: 0;
+}
+
+.plain-post-body > figure {
+  margin: 52px 0;
+}
+
+.plain-post-body figure > :is(img, svg) {
+  margin-inline: auto;
+}
+
+.plain-post-body figcaption {
+  counter-increment: figure;
+  margin-top: 26px;
+  color: var(--plain-soft);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.plain-post-body figcaption::before {
+  content: "Figure " counter(figure) ": ";
+  color: var(--plain-ink);
+  font-weight: 500;
+}
+
+/* Code is set smaller so its letters come out the same height as the text around it. */
+.plain-post code {
+  font-family: var(--plain-mono);
+  font-variant-ligatures: none;
+}
+
+.plain-post :not(pre) > code {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--plain-block);
+  font-size: 0.8em;
+}
+
+.plain-post-body > pre {
+  position: relative;
+  isolation: isolate;
+  overflow-x: auto;
+  margin-block: 28px;
+  padding: 12px 18px 16px;
+  border-radius: 6px;
+  background: var(--plain-block);
+  font-size: 14px;
+  line-height: 22px;
+  tab-size: 4;
+}
+
+.plain-post pre[data-language="text"] {
+  padding-top: 16px;
+}
+
+.plain-post pre[data-language]:not([data-language="text"])::before {
+  content: attr(data-language);
+  display: block;
+  height: 26px;
+  color: var(--plain-soft);
+  font: 14.5px/18px var(--plain-serif);
+}
+
+/* A band behind the lines a post asks for. */
+.plain-post pre[data-mark]::after {
+  position: absolute;
+  z-index: -1;
+  top: calc(38px + var(--from) * 22px);
+  left: 0;
+  width: 100%;
+  height: calc(var(--lines) * 22px);
+  background: #e8e8e6;
+  content: "";
+}
+
+.plain-post pre[data-language="text"]::after {
+  top: calc(16px + var(--from) * 22px);
+}
+
+.plain-post pre[data-mark="refused"]::after {
+  background: #fbdcd6;
+}
+
+.plain-post .hljs-comment {
+  color: #757575;
+}
+
+.plain-post :is(.hljs-keyword, .hljs-type, .hljs-built_in, .hljs-meta) {
+  color: #1f6699;
+}
+
+.plain-post .hljs-meta .hljs-string,
+.plain-post .hljs-string {
+  color: #54762a;
+}
+
+.plain-post :is(.hljs-number, .hljs-literal) {
+  color: #b5331f;
+}
+
+.plain-post-body > .katex {
+  display: block;
+}
+
+.plain-post math[display="block"] {
+  overflow-x: auto;
+  padding-block: 6px;
+  font-size: 1.1em;
+}
+
+.plain-post table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 17.5px;
+  line-height: 1.5;
+}
+
+.plain-post :is(th, td) {
+  padding: 8px 28px 8px 0;
+  border-bottom: 1px solid var(--plain-rule);
+  text-align: left;
+}
+
+.plain-post th {
+  font-weight: 500;
+}
+
+/* Side notes */
+.plain-together {
+  white-space: nowrap;
+}
+
+.plain-note-number {
+  position: relative;
+  padding: 0 1px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 12.5px/0 var(--plain-serif);
+  vertical-align: 0.55em;
+  cursor: pointer;
+}
+
+/* A finger-sized target around a small number. */
+.plain-note-number::after {
+  position: absolute;
+  inset: -16px -10px;
+  content: "";
+}
+
+/* Folded away until it is asked for. The row grows, so what is below moves with it. */
+.plain-fold {
+  display: grid;
+  /* fold.ts writes a value between 0fr and 1fr, because browsers don't calculate with fr */
+  grid-template-rows: 0fr;
+  opacity: var(--open, 0);
+  visibility: hidden;
+}
+
+.plain-fold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* A question for whoever wants to go deeper. The answer is set a little smaller, beside a thin line. */
+.plain-ask {
+  position: relative;
+}
+
+.plain .plain-ask > button {
+  align-items: baseline;
+  width: 100%;
+  color: var(--plain-soft);
+  font-style: italic;
+  font-size: inherit;
+  text-align: left;
+  transition: color var(--plain-move);
+}
+
+.plain-ask > button::before {
+  position: relative;
+  top: -0.14em;
+}
+
+.plain .plain-ask > button:is(:hover, [aria-expanded="true"]) {
+  color: var(--plain-ink);
+}
+
+.plain-ask > .plain-fold > div {
+  position: relative;
+  padding-left: 22px;
+  font-size: 17.5px;
+}
+
+.plain-ask > .plain-fold > div::before {
+  position: absolute;
+  inset: 6px auto 8px 0;
+  width: 1px;
+  background: var(--plain-rule);
+  content: "";
+}
+
+.plain-ask > .plain-fold > div > * {
+  margin-block: 0;
+}
+
+.plain-ask > .plain-fold > div > * + * {
+  margin-top: 16px;
+}
+
+.plain-ask > .plain-fold > div > figure {
+  margin: 34px 0;
+}
+
+.plain-post-body .plain-ask figcaption {
+  counter-increment: none;
+}
+
+.plain-post-body .plain-ask figcaption::before {
+  content: none;
+}
+
+.plain-note {
+  display: none;
+}
+
+:is(.plain-note, .plain-note-folded) {
+  color: var(--plain-soft);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.plain-post-body > .plain-note-folded {
+  margin-top: 0;
+}
+
+.plain-note-folded > div {
+  position: relative;
+  padding-left: 16px;
+}
+
+/* The space sits inside the fold, so it opens and closes with it. */
+.plain-note-folded > div::before {
+  display: block;
+  height: 12px;
+  content: "";
+}
+
+.plain-note-folded > div::after {
+  position: absolute;
+  inset: 14px auto 2px 0;
+  width: 2px;
+  background: var(--plain-rule);
+  content: "";
+}
+
+:is(.plain-note, .plain-note-folded) sup {
+  font: 11.5px/0 var(--plain-serif);
+  vertical-align: 0.5em;
+}
+
+/* A word and the part of a drawing it names */
+.plain-post a[href^="#part-"] {
+  color: inherit;
+  text-decoration: underline dotted 1px #999;
+}
+
+.plain-post svg :is([id^="part-"], [data-part]) {
+  transition: opacity var(--plain-move);
+}
+
+.plain-post a[href^="#part-"][data-lit] {
+  text-decoration-color: currentColor;
+}
+
+.plain-post svg:has([data-lit]) :is([id^="part-"], [data-part]):not([data-lit]) {
+  opacity: 0.25;
+}
+
+/* Drawings that move: ink and grey, and a colour only on the thing to follow. */
+.plain-moving svg {
+  width: 100%;
+  transition: opacity var(--light);
+  text-rendering: geometricPrecision;
+  overflow: visible;
+  color: var(--plain-ink);
+  fill: currentColor;
+}
+
+.plain-moving .second {
+  color: var(--plain-link);
+}
+
+.plain-moving :is(.line, .faint, .dotted, .ring) {
+  --weight: 1.6px;
+
+  fill: none;
+  stroke: currentColor;
+  /* finer in a small picture, and in between on the way */
+  stroke-width: calc(1px + (var(--weight) - 1px) * var(--big, 1));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.plain-moving .ring {
+  fill: #fff;
+}
+
+.plain-moving .cut {
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.plain-moving .faint {
+  stroke: #dcdcdc;
+}
+
+.plain-moving .dotted {
+  stroke: #b5b5b5;
+  stroke-dasharray: 1 5;
+}
+
+/* The parts of a drawing, the same in every one: an axis, a line that only helps, many thin lines
+   that belong together, and the line to follow, which is .line above. */
+.plain-moving :is(.axis, .dashed, .thin, .weave, .again) {
+  --weight: 1px;
+  --there: 1;
+
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--weight);
+  stroke-opacity: var(--there);
+}
+
+.plain-moving :is(.axis, .dashed, .thin) {
+  stroke-linecap: round;
+}
+
+/* In a small picture these would be thinner than a screen can draw, and break up into dots. There
+   they are as thin as it can, and fainter instead. */
+:is(.plain-cover, .plain-stage[data-on-the-way])
+  .plain-moving
+  :is(.axis, .dashed, .thin, .weave, .again) {
+  --hair: 0.5px;
+  --faint: 0.5;
+
+  stroke-width: calc(var(--hair) + (var(--weight) - var(--hair)) * var(--big));
+  stroke-opacity: calc(var(--there) * (var(--faint) + (1 - var(--faint)) * var(--big)));
+  vector-effect: non-scaling-stroke;
+}
+
+@media (max-resolution: 1.5dppx) {
+  :is(.plain-cover, .plain-stage[data-on-the-way])
+    .plain-moving
+    :is(.axis, .dashed, .thin, .weave, .again) {
+    --hair: 1px;
+    --faint: 0.25;
+  }
+}
+
+.plain-moving .axis {
+  stroke: #b5b5b5;
+}
+
+.plain-moving .dashed {
+  stroke: #9a9a9a;
+  stroke-dasharray: 4 4;
+}
+
+.plain-moving .thin {
+  --weight: 0.85px;
+  --there: 0.42;
+}
+
+.plain-moving .thin.followed {
+  --there: 0.62;
+}
+
+/* As wide as what it carries. */
+.plain-moving .flow {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.2;
+}
+
+.plain-moving .blue > .flow {
+  stroke-opacity: 0.55;
+}
+
+/* Many points in one path: lines of no length with round ends. */
+.plain-moving .points {
+  fill: none;
+  stroke: #6f6f6f;
+  stroke-linecap: round;
+}
+
+.plain-moving .points.now {
+  stroke: currentColor;
+}
+
+/* Lines of equal height. */
+.plain-moving .level {
+  fill: none;
+  stroke-width: 1.1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* One of many coloured lines. */
+.plain-moving .line.fine {
+  --weight: 1.25px;
+}
+
+/* An area as light as breath, so that many of them can lie over one another. */
+.plain-moving .wash {
+  --weight: 1.4px;
+
+  fill: currentColor;
+  fill-opacity: 0.05;
+}
+
+/* A stretch of time. */
+.plain-moving .stretch {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 7;
+  stroke-opacity: 0.22;
+}
+
+.plain-moving .stretch.adding {
+  stroke-opacity: 0.62;
+}
+
+.plain-moving :is(.orange, .red) > .stretch {
+  stroke-opacity: 0.8;
+}
+
+/* Everything joined to everything: each line hardly there, all of them a texture. */
+.plain-moving .weave {
+  --weight: 0.6px;
+  --there: 0.1;
+}
+
+.plain-moving .again {
+  --there: 0.6;
+}
+
+.plain-moving .strong-line {
+  --weight: 2.4px;
+}
+
+.plain-moving .broken {
+  stroke-dasharray: 5 5;
+}
+
+.plain-moving text {
+  font: 16px var(--plain-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.plain-moving .code {
+  font-family: var(--plain-mono);
+}
+
+.plain-moving .appear {
+  opacity: 0;
+  transition: opacity var(--middle);
+}
+
+.plain-moving .appear[data-on] {
+  opacity: 1;
+}
+
+.plain-moving .orange {
+  color: var(--plain-orange);
+}
+
+.plain-moving .blue {
+  color: var(--plain-blue);
+}
+
+.plain-moving .red {
+  color: var(--plain-red);
+}
+
+.plain-moving :is(.box, .paper, .event, .cells, .pointer, .wire, .walked) {
+  fill: #fff;
+  stroke: #cfcfcf;
+  stroke-width: 1;
+}
+
+.plain-moving .cells {
+  fill: none;
+  stroke: #e2e2e2;
+}
+
+.plain-moving :is(.wire, .walked) {
+  fill: none;
+}
+
+.plain-moving :is(.orange, .blue, .red) > :is(.box, .paper) {
+  stroke: currentColor;
+  stroke-opacity: 0.55;
+}
+
+.plain-moving .strong-wire {
+  stroke: #9cc4df;
+}
+
+.plain-moving .event {
+  stroke: #8a8a8a;
+}
+
+.plain-moving .walked {
+  stroke: var(--plain-ink);
+  stroke-width: 1.8;
+}
+
+.plain-moving .ink {
+  stroke: var(--plain-ink);
+}
+
+.plain-moving .blue > path.fill {
+  fill: #79b0d6;
+}
+
+.plain-moving .pointer {
+  fill: none;
+  stroke: var(--plain-ink);
+  stroke-width: 2;
+}
+
+.plain-moving .edged {
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-opacity: 0.6;
+}
+
+.plain-moving :is(.word, .number) {
+  font: 17px var(--plain-serif);
+}
+
+.plain-moving .note {
+  fill: var(--plain-soft);
+  font: italic 15px var(--plain-serif);
+  font-variant-ligatures: none;
+}
+
+.plain-moving .symbol {
+  font: italic 20px var(--plain-serif);
+}
+
+/* Greek, drawn as outlines at a fifth of their size. */
+.plain-moving .letter.halo {
+  stroke-width: 27;
+}
+
+.plain-moving .soft-group {
+  color: #9a9a9a;
+}
+
+/* White around the letters, where lines pass behind them. */
+.plain-moving .halo {
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.plain-moving .code {
+  font-size: 13.5px;
+}
+
+.plain-moving .code.large {
+  font-size: 16px;
+}
+
+.plain-moving .soft {
+  fill: var(--plain-soft);
+}
+
+.plain-moving .strong {
+  fill: currentColor;
+}
+
+.plain-moving .narrow {
+  display: none;
+}
+
+.plain-moving button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8a8a8a;
+  font: inherit;
+  cursor: pointer;
+}
+
+.plain-moving button:hover {
+  color: var(--plain-ink);
+}
+
+/* Both words are there, one over the other, and swap by fading. */
+.plain-moving button {
+  display: inline-grid;
+  transition:
+    color var(--plain-move),
+    opacity var(--plain-move);
+}
+
+.plain-moving button span {
+  grid-area: 1 / 1;
+  transition: opacity var(--plain-move);
+}
+
+.plain-moving button:not([data-playing]) span:first-child,
+.plain-moving button[data-playing] span:last-child {
+  opacity: 0;
+}
+
+/* Under a title there is no caption, so the button waits below the corner. */
+.plain-moving > button {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  font-size: 16px;
+}
+
+@media (hover: hover) {
+  .plain-moving > button:not(:focus-visible) {
+    opacity: 0;
+  }
+
+  .plain-moving:hover > button {
+    opacity: 1;
+  }
+}
+
+.plain-moving button::after {
+  position: absolute;
+  inset: -12px -10px;
+  content: "";
+}
+
+/* Contents */
+.plain-contents {
+  margin-bottom: 32px;
+  font-size: 15.5px;
+  line-height: 1.35;
+}
+
+.plain .plain-contents nav {
+  display: none;
+}
+
+:is(.plain-contents, .plain-ask) button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 17px/1.5 var(--plain-serif);
+  cursor: pointer;
+  transition: opacity var(--plain-move);
+}
+
+:is(.plain-contents, .plain-ask) button::before {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.3px 1.3px 0;
+  content: "";
+  transform: translateY(calc(var(--open, 0) * -2px)) rotate(calc(var(--open, 0) * 90deg - 45deg));
+}
+
+.plain-contents ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain .plain-contents a {
+  display: block;
+  padding-block: 6px;
+  color: var(--plain-soft);
+  transition: color var(--plain-move);
+}
+
+.plain .plain-contents a[aria-current] {
+  color: var(--plain-ink);
+}
+
+/* The posts on either side */
+.plain .plain-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 40px;
+  margin-top: 72px;
+  padding-top: 20px;
+  border-top: 1px solid var(--plain-rule);
+}
+
+.plain-more small {
+  display: block;
+  color: var(--plain-soft);
+  font-size: 16px;
+}
+
+.plain-more a + a {
+  text-align: right;
+}
+
+/* From one page to the next, only what the two pages share moves. The name and links stay put. */
+.plain-title {
+  display: inline-block;
+}
+
+.plain header {
+  view-transition-name: plain-header;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(plain-header) {
+  z-index: 1;
+  animation: none;
+}
+
+::view-transition-old(plain-header) {
+  display: none;
+}
+
+::view-transition-new(plain-header) {
+  animation: none;
+}
+
+/* The old page leaves quickly, and the new one comes in while a shared title is on its way. */
+::view-transition-old(.plain-page-out) {
+  animation: var(--light) both plain-leave;
+}
+
+::view-transition-new(.plain-page-in) {
+  animation: var(--middle) 100ms both plain-arrive;
+}
+
+::view-transition-group(.plain-title),
+::view-transition-group(.plain-picture),
+::view-transition-group(.plain-row) {
+  animation-duration: var(--heavy-time);
+  animation-timing-function: var(--travel);
+}
+
+/* A title may be set in two lines here and in one there, so one goes before the other comes. */
+::view-transition-old(.plain-title) {
+  animation: var(--light) both plain-leave;
+}
+
+::view-transition-new(.plain-title) {
+  animation: var(--light) 60ms both plain-arrive;
+}
+
+/* The picture on the new page is drawn anew at every size it has on the way (Shared.tsx), so it is all
+   there is to see. */
+::view-transition-group(.plain-picture) {
+  overflow: clip;
+}
+
+::view-transition-old(.plain-picture) {
+  display: none;
+}
+
+::view-transition-new(.plain-picture) {
+  width: var(--picture-wide, 100%);
+  height: var(--picture-high, 100%);
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* A photo hides the old one below it, which is there in case the new one is still loading. */
+::view-transition-old(.plain-picture.photo) {
+  display: block;
+  height: 100%;
+  animation: none;
+  object-fit: cover;
+}
+
+/* On a phone the big drawing has a layout of its own, so there the two turn into each other. */
+@media (max-width: 640px) {
+  .plain-stage[data-on-the-way] .plain-moving > svg:is(.wide, .narrow) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    opacity: var(--big);
+  }
+
+  .plain-stage[data-on-the-way] .plain-moving > svg.wide {
+    opacity: calc(1 - var(--big));
+  }
+
+  ::view-transition-old(.plain-picture.small) {
+    display: block;
+    height: 100%;
+    animation: var(--heavy) both plain-leave;
+    object-fit: contain;
+  }
+
+  ::view-transition-new(.plain-picture.small) {
+    animation: var(--heavy) both plain-arrive;
+  }
+}
+
+/* On a big monitor everything grows a little, so the page doesn't sit small in the middle. */
+@media (min-width: 1800px) and (min-height: 1100px) {
+  .plain {
+    zoom: 1.2;
+  }
+}
+
+@media (min-width: 1280px) {
+  .plain-post {
+    display: grid;
+    grid-template-columns: 240px var(--text) 240px;
+    gap: 0 56px;
+    width: 1232px;
+    margin-inline: calc((100% - 1232px) / 2);
+  }
+
+  .plain-post-top {
+    grid-column: 1 / -1;
+    width: 760px;
+  }
+
+  .plain-post-body {
+    grid-column: 2;
+    width: 100%;
+  }
+
+  /* There is room, so numbers and bullets hang outside the text. */
+  .plain-post-body > :is(ul, ol) {
+    padding-left: 0;
+  }
+
+  .plain-contents {
+    position: sticky;
+    grid-column: 1;
+    grid-row: 2;
+    top: 32px;
+    align-self: start;
+    margin: 2px 0 0;
+  }
+
+  .plain .plain-contents nav {
+    position: relative;
+    display: block;
+  }
+
+  .plain-contents > :is(button, .plain-fold) {
+    display: none;
+  }
+
+  .plain-contents-dot {
+    position: absolute;
+    top: 14px;
+    left: -14px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--plain-ink);
+    opacity: 0;
+    transition: opacity var(--plain-move);
+  }
+
+  .plain-contents-dot[data-on] {
+    opacity: 1;
+  }
+
+  .plain-note {
+    position: relative;
+    display: block;
+    float: right;
+    clear: right;
+    width: 240px;
+    margin: 3px -296px 20px 0;
+    white-space: normal;
+    transition: color var(--plain-move);
+  }
+
+  .plain-note[data-lit] {
+    color: var(--plain-ink);
+  }
+
+  .plain-note-folded {
+    display: none;
+  }
+
+  /* A thin line reaches across the margin to the note being pointed at. */
+  .plain-note::before {
+    position: absolute;
+    top: 0.72em;
+    left: -46px;
+    width: 38px;
+    height: 1px;
+    background: #9a9a9a;
+    content: "";
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--plain-move);
+  }
+
+  .plain-note[data-lit]::before {
+    transform: none;
+  }
+
+  .plain-note-number {
+    cursor: default;
+  }
+}
+
+@media (max-width: 640px) {
+  .plain header {
+    margin-bottom: 28px;
+    padding-top: 16px;
+  }
+
+  .plain-home {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+
+  .plain-portrait {
+    order: -1;
+    width: 290px;
+    margin: -14px 0 -20px -26px;
+  }
+
+  .plain-posts li {
+    grid-template-columns: minmax(0, 1fr) 116px;
+    gap: 2px 18px;
+  }
+
+  .plain-posts li > time {
+    grid-column: 1 / -1;
+  }
+
+  .plain-post,
+  .plain-bio p,
+  .plain-lead,
+  .plain-list {
+    font-size: 18px;
+  }
+
+  .plain-post-top {
+    margin-bottom: 28px;
+  }
+
+  .plain-post-top h1 {
+    font-size: 29px;
+  }
+
+  .plain-post-top .plain-stage {
+    margin-top: 28px;
+  }
+
+  .plain-post-body h2 {
+    font-size: 23px;
+  }
+
+  .plain-post-body h3 {
+    font-size: 20px;
+  }
+
+  .plain-moving .wide {
+    display: none;
+  }
+
+  .plain-moving .narrow {
+    display: block;
+  }
+
+  /* A drawing without a layout for phones shrinks to half, so its words grow to stay readable. */
+  .plain-moving svg:not(.narrow) text {
+    font-size: 24px;
+  }
+
+  .plain-moving .small {
+    display: none;
+  }
+
+  .plain-checklist li {
+    gap: 0 14px;
+  }
+
+  .plain-proof img {
+    width: 84px;
+    height: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plain-checklist path {
+    animation: plain-tick var(--heavy) 260ms backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plain *,
+  .plain *::before,
+  .plain *::backdrop {
+    transition: none !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@keyframes plain-tick {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes plain-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes plain-leave {
+  to {
+    opacity: 0;
+  }
+}

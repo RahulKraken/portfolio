@@ -1,13 +1,13 @@
 import Link from "next/link";
+import { PlainShell } from "@/components/plain/PlainShell";
 
 export default function NotFound() {
   return (
-    <main className="page">
+    <PlainShell>
       <h1>Not here.</h1>
-      <p className="lede">
-        That URL isn’t on this site.{" "}
-        <Link href="/">Back to the book.</Link>
+      <p className="plain-lead">
+        That URL isn’t on this site. <Link href="/">Go to the home page.</Link>
       </p>
-    </main>
+    </PlainShell>
   );
 }
