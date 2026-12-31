@@ -21,6 +21,9 @@ The post.
 - `picture` is a drawing under the title instead, by its name in `lib/pictures.ts`. Give it a size of 760 by 300,
   because it also stands small in the list and on the front page. Without either, the first photo in the text is used.
 
+Every post follows one question. The first lines say what it is and why it came up, every step is there because the one
+before it left something open, and the end answers it. Plain words, and the reasoning stays in the text.
+
 The blog is one flat list. Each post stands on its own; a tag only narrows the list.
 
 Inside a post:
