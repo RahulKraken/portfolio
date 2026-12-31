@@ -1,6 +1,6 @@
 "use client";
 
-import { chance, n, path, steps, trace, type Caption, type Point } from "./draw";
+import { n, path, steps, trace, type Caption, type Point } from "./draw";
 import { Drawing } from "./Drawing";
 
 /* Blue is what fits together, orange is what doesn't, or what isn't there. */
